@@ -35,7 +35,7 @@ export default function ProfilePage() {
             Twiggy works inside Claude, ChatGPT, Cursor or any MCP client. Create a personal token, add the server below, and ask for food there. The same diet, allergy and
             confirmation rules apply.
           </p>
-          <button onClick={createToken} className="mt-4 rounded-lg border border-kokum px-4 py-2 font-semibold text-kokum hover:bg-kokum-soft">
+          <button onClick={createToken} className="mt-4 rounded-xl bg-white px-5 py-2.5 font-semibold text-kokum shadow-[0_0_0_1px_var(--color-kokum)] hover:bg-kokum-soft">
             Create MCP token
           </button>
           {token && (
@@ -44,9 +44,9 @@ export default function ProfilePage() {
             </p>
           )}
           <p className="mt-5 text-sm font-medium">Server URL</p>
-          <code className="mt-1 block rounded bg-white p-3 text-sm">{origin}/mcp</code>
+          <code className="mt-1 block rounded-lg bg-white p-3 text-sm break-all">{origin}/mcp</code>
           <p className="mt-4 text-sm font-medium">Cursor (~/.cursor/mcp.json)</p>
-          <pre className="mt-1 overflow-x-auto rounded bg-white p-3 text-xs">{cursorConfig}</pre>
+          <pre className="mt-1 overflow-x-auto rounded-lg bg-white p-3 text-xs">{cursorConfig}</pre>
         </section>
       </main>
     </div>
@@ -84,7 +84,7 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (p: Prof
           {message.text}
         </p>
       )}
-      <button className="rounded-lg bg-kokum px-5 py-2.5 font-semibold text-white hover:bg-kokum-dark">Save profile</button>
+      <button className="rounded-xl bg-kokum px-6 py-3 font-semibold text-white shadow-[0_2px_0_var(--color-kokum-dark)] hover:bg-kokum-dark">Save profile</button>
     </form>
   );
 }
