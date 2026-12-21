@@ -264,7 +264,8 @@ function chatErrorText(raw: string) {
     const msg = JSON.parse(raw)?.error?.message;
     if (typeof msg === "string") return msg;
   } catch {
-    // not JSON: fall through
+    // not JSON: the stream's own error text, already written for people (see /api/chat onError)
+    if (raw.startsWith("Genie")) return raw;
   }
   return "Genie couldn't reply. Check your connection and try again.";
 }

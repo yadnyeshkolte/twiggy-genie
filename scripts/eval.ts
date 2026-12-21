@@ -63,7 +63,10 @@ async function chatTurn(token: string, history: UIMessage[]) {
     try {
       const stream = await transport.sendMessages({ trigger: "submit-message", chatId: "eval", messageId: undefined, messages: history, abortSignal: undefined });
       let msg: UIMessage | undefined;
-      for await (const m of readUIMessageStream({ stream })) msg = m;
+      let streamError = "";
+      // The server writes a readable reason into the stream's error chunk (see /api/chat onError).
+      for await (const m of readUIMessageStream({ stream, onError: (e) => (streamError = e instanceof Error ? e.message : String(e)) })) msg = m;
+      if (streamError) throw new Error(streamError);
       if (!msg) throw new Error("empty response");
       return { msg, latencyMs: Date.now() - started, meta: (msg.metadata ?? {}) as any };
     } catch (e) {
