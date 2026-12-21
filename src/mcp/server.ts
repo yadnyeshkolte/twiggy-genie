@@ -61,7 +61,7 @@ export function createTwiggyMcpServer(user: User): McpServer {
         "ETA = prep time + travel time. Use min_spice (e.g. 3+) for 'spicy', max_price for a budget per dish.",
       inputSchema: {
         query: z.string().max(100).optional().describe("Free text matched against dish names, restaurant names and cuisines, e.g. 'paneer', 'biryani'"),
-        cuisine: z.enum(["Biryani", "Chinese", "Desserts", "Healthy", "North Indian", "Seafood", "South Indian", "Street Food"]).optional(),
+        cuisine: z.string().max(40).optional().describe("One of: Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South Indian, Street Food"),
         veg_only: z.boolean().optional(),
         max_price: z.number().int().positive().optional().describe("Maximum price of a single dish, in rupees"),
         min_rating: z.number().min(0).max(5).optional(),

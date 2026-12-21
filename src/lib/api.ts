@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, connection } from "next/server";
 import { ZodError } from "zod";
 import type { User } from "@/db/schema";
 import { getUser } from "./auth";
@@ -35,6 +35,8 @@ export function errorResponse(e: unknown) {
 /** Wrap a route body: resolves the caller (Bearer token or session cookie) and maps errors to JSON. */
 export function withUser<C>(fn: (user: User, req: Request, ctx: C) => Promise<unknown>) {
   return async (req: Request, ctx: C) => {
+    // Per-user data is never prerendered. Must run outside try/catch so Next's bail-out signal isn't swallowed.
+    await connection();
     try {
       const user = await getUser(req);
       if (!user) throw new DomainError("UNAUTHORIZED", "Log in or send a valid Bearer token.");

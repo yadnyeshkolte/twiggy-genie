@@ -69,6 +69,21 @@ const tokens = (s: string) =>
     .filter((t) => t.length >= 3)
     .map((t) => (t.endsWith("s") && t.length > 3 ? t.slice(0, -1) : t));
 
+const STOP_WORDS = new Set(["the", "and", "for", "with", "some", "something", "food", "want", "get", "order", "please", "me"]);
+
+export const CUISINES = ["Biryani", "Chinese", "Desserts", "Healthy", "North Indian", "Seafood", "South Indian", "Street Food"];
+
+function matchCuisine(input: string): string | null {
+  const want = input.trim().toLowerCase().replace(/s$/, "");
+  return CUISINES.find((c) => c.toLowerCase().replace(/s$/, "") === want) ?? null;
+}
+
+/** "chinese food" -> Chinese. Biryani and Desserts are left as dish words: other cuisines serve them too. */
+function cuisineInQuery(query: string): string | null {
+  const q = ` ${query.toLowerCase()} `;
+  return CUISINES.filter((c) => c !== "Biryani" && c !== "Desserts").find((c) => q.includes(` ${c.toLowerCase()} `)) ?? null;
+}
+
 export async function searchRestaurants(user: User, p: SearchParams) {
   const city = p.city ? normalizeCity(p.city) : (user.city as ReturnType<typeof normalizeCity>);
   if (!city) throw new DomainError("UNKNOWN_CITY", `Twiggy does not deliver to ${p.city}.`);
@@ -79,7 +94,19 @@ export async function searchRestaurants(user: User, p: SearchParams) {
     ? await db.select().from(schema.dishes).where(inArray(schema.dishes.restaurantId, [...byId.keys()]))
     : [];
   const profile = profileOf(user, p.exclude_allergens);
-  const q = tokens(p.query ?? "");
+
+  // Cuisine is matched loosely ("north indian", "dessert"); an unknown cuisine becomes a query term instead.
+  const fromQuery = !p.cuisine && p.query ? cuisineInQuery(p.query) : null;
+  const cuisine = p.cuisine ? matchCuisine(p.cuisine) : fromQuery;
+  const rawQuery = `${(fromQuery ? (p.query ?? "").replace(new RegExp(fromQuery, "i"), "") : p.query) ?? ""} ${p.cuisine && !cuisine ? p.cuisine : ""}`;
+
+  // Natural-language queries ("light jain lunch", "chinese food") contain words that appear in no dish.
+  // Keep only terms that exist somewhere in this city's catalogue and report the rest as ignored.
+  const hayOf = (d: Dish, r: Restaurant) => tokens(`${d.name} ${r.name} ${r.cuisine}`).join(" ");
+  const cityHay = dishes.map((d) => hayOf(d, byId.get(d.restaurantId)!)).join(" ");
+  const allTerms = [...new Set(tokens(rawQuery))].filter((t) => !STOP_WORDS.has(t));
+  const q = allTerms.filter((t) => cityHay.includes(t));
+  const ignoredTerms = allTerms.filter((t) => !q.includes(t));
 
   const matches = new Map<string, ReturnType<typeof dishView>[]>();
   const blockedMatches: { dish: string; restaurant: string; reasons: string[] }[] = [];
@@ -87,10 +114,10 @@ export async function searchRestaurants(user: User, p: SearchParams) {
   for (const d of dishes) {
     const r = byId.get(d.restaurantId)!;
     if (!p.include_closed && !r.isOpen) continue;
-    if (p.cuisine && r.cuisine.toLowerCase() !== p.cuisine.toLowerCase()) continue;
+    if (cuisine && r.cuisine !== cuisine) continue;
     if (p.min_rating && r.rating < p.min_rating) continue;
     if (q.length) {
-      const hay = tokens(`${d.name} ${r.name} ${r.cuisine}`).join(" ");
+      const hay = hayOf(d, r);
       if (!q.every((t) => hay.includes(t))) continue;
     }
     if (p.veg_only && d.vegType !== "veg") continue;
@@ -124,8 +151,18 @@ export async function searchRestaurants(user: User, p: SearchParams) {
 
   return {
     city,
+    applied_cuisine: cuisine,
     applied_profile: { diet: profile.diet, allergens: profile.allergens },
     result_count: results.length,
+    ignored_query_terms: ignoredTerms,
+    hint:
+      results.length > 0
+        ? undefined
+        : cuisine && !rests.some((r) => r.cuisine === cuisine)
+          ? `There are no ${cuisine} restaurants in ${city}. Tell the user and offer other cuisines.`
+          : blockedMatches.length > 0
+          ? "Every match is unsafe for this user (see filtered_out_for_safety). Tell the user why and offer safe alternatives, e.g. search again without the query."
+          : "No matches. Relax a filter (price, ETA, spice, query) and search again.",
     restaurants: results,
     // Dishes that matched the request but were removed because they are unsafe for this user.
     filtered_out_for_safety: blockedMatches,

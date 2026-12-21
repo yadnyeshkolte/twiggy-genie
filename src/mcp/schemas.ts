@@ -45,8 +45,11 @@ export const profileOut = z.object({
 
 export const searchOut = z.object({
   city: z.string(),
+  applied_cuisine: z.string().nullable(),
   applied_profile: z.object({ diet: z.string(), allergens: z.array(z.string()) }),
   result_count: z.number(),
+  ignored_query_terms: z.array(z.string()),
+  hint: z.string().optional(),
   restaurants: z.array(
     restaurant.extend({
       fastest_eta_minutes: z.number(),

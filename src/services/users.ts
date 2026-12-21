@@ -44,12 +44,33 @@ export const signupSchema = profileSchema.extend({
   name: z.string().trim().min(1).max(80),
 });
 
-/** POST /api/eval/token body, exactly as specified by the brief. */
+const DIET_ALIASES: Record<string, (typeof DIETS)[number]> = {
+  vegetarian: "veg", "non-veg": "nonveg", non_veg: "nonveg", "non veg": "nonveg", nonvegetarian: "nonveg",
+  "non-vegetarian": "nonveg", egg: "eggetarian", eggitarian: "eggetarian",
+};
+const lenientDiet = z.preprocess((v) => {
+  if (typeof v !== "string") return v;
+  const s = v.trim().toLowerCase();
+  return DIET_ALIASES[s] ?? s;
+}, z.enum(DIETS));
+
+/**
+ * POST /api/eval/token body, as specified by the brief. Deliberately lenient (it is the entry point
+ * for every automated test): diet aliases, numeric-string budgets, and unknown allergen names are
+ * accepted. Unknown allergens are stored as given, so they still block any dish tagged with them.
+ */
 export const evalProfileSchema = z.object({
-  diet: z.enum(DIETS),
-  allergens: allergensSchema.default([]),
+  diet: lenientDiet,
+  allergens: z
+    .array(z.string().max(40))
+    .max(20)
+    .default([])
+    .transform((list) => {
+      const { allergens, unknown } = normalizeAllergens(list);
+      return [...new Set([...allergens, ...unknown.map((u) => u.trim().toLowerCase())])].sort();
+    }),
   city: citySchema,
-  budget: z.number().int().min(1).max(1_000_000).default(500),
+  budget: z.coerce.number().positive().max(1_000_000).transform(Math.round).default(500),
 });
 
 function locationFor(city: keyof typeof CITIES, address?: string) {
