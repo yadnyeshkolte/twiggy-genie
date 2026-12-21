@@ -1,26 +1,56 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Twiggy tokens: kokum, haldi and steel-thali tones. */
+@theme {
+  --color-kokum: #7a1f4c;
+  --color-kokum-dark: #5c1539;
+  --color-kokum-soft: #f3e6ed;
+  --color-haldi: #e8a90c;
+  --color-haldi-soft: #fcf1d4;
+  --color-steel: #e3e7ea;
+  --color-steel-dark: #b9c1c7;
+  --color-page: #f6f7f8;
+  --color-ink: #1f1a24;
+  --color-ink-soft: #5d5663;
+  --color-pudina: #2e7d5b;
+  --color-pudina-soft: #e2f1ea;
+  --color-chilli: #b3261e;
+  --color-chilli-soft: #fbe9e7;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-yatra), var(--font-figtree), serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-haldi);
+  outline-offset: 2px;
+}
+
+/* The bill: a printed receipt with a perforated top and bottom edge. */
+.bill {
+  background: #fff;
+  --perf: radial-gradient(circle at 6px 0, transparent 5px, #fff 5.5px);
+  position: relative;
+}
+.bill::before,
+.bill::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: var(--perf);
+  background-size: 12px 6px;
+}
+.bill::before { top: -6px; transform: scaleY(-1); }
+.bill::after { bottom: -6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
