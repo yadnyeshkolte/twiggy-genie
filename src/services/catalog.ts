@@ -43,6 +43,12 @@ function dishView(d: Dish, r: Restaurant, user: User, blocks: Block[]) {
   };
 }
 
+/** A dish as search returns it: search only lists safe dishes, so the safety fields (always the same) and
+ * prep_minutes (already inside eta_minutes) are left out to keep the result small. get_menu has every field. */
+function searchDish(v: ReturnType<typeof dishView>) {
+  return { id: v.id, name: v.name, price: v.price, veg_type: v.veg_type, jain_friendly: v.jain_friendly, spice_level: v.spice_level, allergens: v.allergens, rating: v.rating, eta_minutes: v.eta_minutes };
+}
+
 function restaurantView(r: Restaurant, user: User) {
   const desc = sanitizeDescription(r.description);
   return {
@@ -108,7 +114,7 @@ export async function searchRestaurants(user: User, p: SearchParams) {
   const q = allTerms.filter((t) => cityHay.includes(t));
   const ignoredTerms = allTerms.filter((t) => !q.includes(t));
 
-  const matches = new Map<string, ReturnType<typeof dishView>[]>();
+  const matches = new Map<string, ReturnType<typeof searchDish>[]>();
   const blockedMatches: { dish: string; restaurant: string; reasons: string[] }[] = [];
   let blockedCount = 0;
 
@@ -135,7 +141,7 @@ export async function searchRestaurants(user: User, p: SearchParams) {
       continue;
     }
     if (!matches.has(r.id)) matches.set(r.id, []);
-    matches.get(r.id)!.push(view);
+    matches.get(r.id)!.push(searchDish(view));
   }
 
   const results = [...matches.entries()]
@@ -145,11 +151,12 @@ export async function searchRestaurants(user: User, p: SearchParams) {
         ...restaurantView(byId.get(rid)!, user),
         fastest_eta_minutes: Math.min(...ds.map((d) => d.eta_minutes)),
         matching_dish_count: ds.length,
-        top_matching_dishes: ds.slice(0, 5),
+        top_matching_dishes: ds.slice(0, 3), // best three; get_menu has the rest
       };
     })
     .sort((a, b) => b.rating - a.rating || a.fastest_eta_minutes - b.fastest_eta_minutes)
-    .slice(0, Math.min(p.limit ?? 8, 20));
+    // Five by default keeps the tool result small for the model (free-tier token budgets); callers can ask for up to 20.
+    .slice(0, Math.min(p.limit ?? 5, 20));
 
   return {
     city,

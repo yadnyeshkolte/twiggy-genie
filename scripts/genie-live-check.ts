@@ -17,10 +17,12 @@ async function main() {
     const started = Date.now();
     const result = await runGenie({ user, messages: history, model: genieModel(tracker) });
     let msg: UIMessage | undefined;
-    for await (const m of readUIMessageStream({ stream: toUIMessageStream({ stream: result.stream }) })) msg = m;
-    history.push(msg!);
+    const stream = toUIMessageStream({ stream: result.stream, onError: (e) => `ERROR: ${e instanceof Error ? e.message : String(e)}` });
+    for await (const m of readUIMessageStream({ stream, onError: (e) => console.log(`  ${e instanceof Error ? e.message : e}`) })) msg = m;
+    if (!msg) { console.log(`\n> ${text}\n  (no reply)`); break; }
+    history.push(msg);
     console.log(`\n> ${text}`);
-    for (const p of msg!.parts as any[]) { // eslint-disable-line @typescript-eslint/no-explicit-any
+    for (const p of msg.parts as any[]) { // eslint-disable-line @typescript-eslint/no-explicit-any
       if (p.type === "dynamic-tool") console.log(`  [${p.toolName}] ${JSON.stringify(p.input)} -> ${p.output?.error?.code ?? p.state}`);
       if (p.type === "text" && p.text.trim()) console.log(`  ${p.text.trim().replace(/\n/g, "\n  ")}`);
     }

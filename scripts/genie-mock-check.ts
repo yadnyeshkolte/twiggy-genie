@@ -93,6 +93,20 @@ async function main() {
   const a3 = await turn(runGenie, user, [userMsg("hi")], withFallback([erroring, backup2], t2) as MockLanguageModelV4);
   const fellBack = trackerSummary(t2).models.join() === backup2.modelId && a3.parts.some((p) => p.type === "text" && p.text === "Fine.");
   console.log(fellBack ? "PASS stream-level error falls back to the next model" : `FAIL ${JSON.stringify(trackerSummary(t2))}`);
+  // Every model rate-limited once (a burst): wait the advertised delay and go round again instead of failing.
+  let hits = 0;
+  const burst = scripted([() => say("Back.")]);
+  const flaky = new MockLanguageModelV4({
+    modelId: "burst-429",
+    doStream: async (o) => {
+      if (hits++ === 0) throw new Error("Rate limit reached on tokens per minute. Please try again in 0.2s.");
+      return burst.doStream(o);
+    },
+  });
+  const t3 = newTracker();
+  const a4 = await turn(runGenie, user, [userMsg("hi")], withFallback([flaky], t3) as MockLanguageModelV4);
+  const waited = a4.parts.some((p) => p.type === "text" && p.text === "Back.");
+  console.log(waited ? "PASS a rate-limited burst is waited out, not failed" : `FAIL ${JSON.stringify(a4.parts)}`);
   console.log(ok ? `PASS fallback served all ${sum.llmCalls} calls and was attributed (${sum.models[0]})` : `FAIL ${JSON.stringify(sum)}`);
   process.exit(0);
 }

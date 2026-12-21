@@ -55,7 +55,9 @@ export const searchOut = z.object({
     restaurant.extend({
       fastest_eta_minutes: z.number(),
       matching_dish_count: z.number(),
-      top_matching_dishes: z.array(dish),
+      top_matching_dishes: z
+        .array(dish.omit({ safe_for_you: true, blocked_reasons: true, prep_minutes: true }))
+        .describe("Best matches, all safe for this user (unsafe ones are counted in filtered_out_for_safety_count)"),
     }),
   ),
   filtered_out_for_safety: z.array(z.object({ dish: z.string(), restaurant: z.string(), reasons: z.array(z.string()) })).describe("Up to 5 examples of matching dishes hidden because they break the user's diet or allergies"),

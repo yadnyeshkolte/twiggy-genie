@@ -4,13 +4,14 @@ import type { LanguageModelV4, LanguageModelV4CallOptions, LanguageModelV4Stream
 import { DomainError } from "@/lib/errors";
 
 /**
- * Primary: Gemini Flash (free tier). Fallback: Groq. Free tiers rate-limit, so if the primary call
- * fails before streaming starts (429, 5xx, missing key) we retry the same call on the fallback.
+ * Primary: Gemini Flash-Lite (free tier). Fallbacks: two Groq models. Free tiers rate-limit, so if a call
+ * fails before streaming starts (429, 5xx, missing key) it is retried on the next model in the chain.
  */
 // Pinned ids (not "-latest" aliases) so eval numbers are reproducible. Chosen on 21 Dec 2026 by probing a real
 // Genie request: full Flash models were overloaded / out of free quota, Flash-Lite completed the whole flow.
 export const PRIMARY_MODEL = process.env.GENIE_MODEL ?? "gemini-3.5-flash-lite";
 export const FALLBACK_MODEL = process.env.GENIE_FALLBACK_MODEL ?? "openai/gpt-oss-120b";
+export const SECOND_FALLBACK_MODEL = process.env.GENIE_SECOND_FALLBACK_MODEL ?? "openai/gpt-oss-20b";
 
 /**
  * USD per 1M tokens, used to report cost in evals even when the free tier makes it ₹0. These are
@@ -34,9 +35,12 @@ function primary(): LanguageModelV4 | null {
   return key ? createGoogleGenerativeAI({ apiKey: key })(PRIMARY_MODEL) : null;
 }
 
-function fallback(): LanguageModelV4 | null {
+/** Groq models, each with its own per-minute token quota on the free tier. */
+function fallbacks(): LanguageModelV4[] {
   const key = process.env.GROQ_API_KEY;
-  return key ? createGroq({ apiKey: key })(FALLBACK_MODEL) : null;
+  if (!key) return [];
+  const groq = createGroq({ apiKey: key });
+  return [...new Set([FALLBACK_MODEL, SECOND_FALLBACK_MODEL])].map((id) => groq(id));
 }
 
 /** Per-request record of which model actually served each LLM call, with its token usage. */
@@ -63,13 +67,23 @@ const record = (t: UsageTracker | undefined, model: string, usage: V4Usage | und
 export function withFallback(models: LanguageModelV4[], tracker?: UsageTracker): LanguageModelV4 {
   const attempt = async <T>(fn: (m: LanguageModelV4) => PromiseLike<T>): Promise<{ model: LanguageModelV4; result: T }> => {
     let lastError: unknown;
-    for (const [i, m] of models.entries()) {
-      try {
-        return { model: m, result: await fn(m) };
-      } catch (e) {
-        lastError = e;
-        if (i < models.length - 1) console.warn(`[genie] ${m.modelId} failed (${(e as Error).message?.slice(0, 120)}); trying ${models[i + 1].modelId}`);
+    // Free tiers limit requests and tokens per minute. If every model is rate-limited, wait out the shortest
+    // advertised delay once and go round again, so a burst costs a few seconds instead of the whole reply.
+    for (let round = 0; round < 2; round++) {
+      let waitMs = 0;
+      for (const [i, m] of models.entries()) {
+        try {
+          return { model: m, result: await fn(m) };
+        } catch (e) {
+          lastError = e;
+          const retry = rateLimitRetryMs(e);
+          if (retry !== null) waitMs = waitMs ? Math.min(waitMs, retry) : retry;
+          const next = models[i + 1]?.modelId ?? (round === 0 && waitMs ? `a retry in ${Math.ceil(waitMs / 1000)}s` : "nothing");
+          console.warn(`[genie] ${m.modelId} failed (${(e as Error).message?.slice(0, 120)}); trying ${next}`);
+        }
       }
+      if (!waitMs || round === 1) break;
+      await new Promise((r) => setTimeout(r, waitMs));
     }
     throw lastError;
   };
@@ -128,8 +142,19 @@ export function withFallback(models: LanguageModelV4[], tracker?: UsageTracker):
   };
 }
 
+const MAX_RATE_LIMIT_WAIT_MS = 8000;
+
+/** If the error is a rate limit, how long to wait before retrying (capped); otherwise null. */
+export function rateLimitRetryMs(e: unknown): number | null {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (/request too large|reduce your message size/i.test(msg)) return null; // waiting will not shrink the request
+  if (!/rate.?limit|429|quota|resource.?exhausted|too many requests|tokens per minute/i.test(msg)) return null;
+  const s = msg.match(/(?:try again in|retry in|retryDelay"?:?\s*"?)\s*([\d.]+)\s*s/i);
+  return Math.min(s ? Math.ceil(Number(s[1]) * 1000) + 250 : 3000, MAX_RATE_LIMIT_WAIT_MS);
+}
+
 export function genieModel(tracker?: UsageTracker): LanguageModelV4 {
-  const available = [primary(), fallback()].filter((m): m is LanguageModelV4 => m !== null);
+  const available = [primary(), ...fallbacks()].filter((m): m is LanguageModelV4 => m !== null);
   if (available.length === 0) throw new DomainError("GENIE_UNAVAILABLE", "Genie is not connected to a language model on this server yet. The Twiggy MCP server and the cart and orders pages still work.");
   return withFallback(available, tracker);
 }

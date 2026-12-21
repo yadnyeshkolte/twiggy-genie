@@ -33,6 +33,14 @@ async function run(fn: () => Promise<ToolOutput>): Promise<CallToolResult> {
   }
 }
 
+/**
+ * Optional inputs accept null as well as a missing key: some models (gpt-oss on Groq) send null for every
+ * optional field, and the provider rejects the call if the schema says integer. Nulls are dropped here.
+ */
+function withoutNulls<T extends Record<string, unknown>>(args: T): { [K in keyof T]: Exclude<T[K], null> } {
+  return Object.fromEntries(Object.entries(args).filter(([, v]) => v !== null)) as { [K in keyof T]: Exclude<T[K], null> };
+}
+
 const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
 
 /** One server instance per request, bound to the authenticated user: every tool acts only on this user's data. */
@@ -60,22 +68,22 @@ export function createTwiggyMcpServer(user: User): McpServer {
         "filtered_out_for_safety lists matches that were removed and why (use it to explain and offer alternatives). " +
         "ETA = prep time + travel time. Use min_spice (e.g. 3+) for 'spicy', max_price for a budget per dish.",
       inputSchema: {
-        query: z.string().max(100).optional().describe("Free text matched against dish names, restaurant names and cuisines, e.g. 'paneer', 'biryani'"),
-        cuisine: z.string().max(40).optional().describe("One of: Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South Indian, Street Food"),
-        veg_only: z.boolean().optional(),
-        max_price: z.number().int().positive().optional().describe("Maximum price of a single dish, in rupees"),
-        min_rating: z.number().min(0).max(5).optional(),
-        max_eta_minutes: z.number().int().positive().optional().describe("Maximum delivery time in minutes"),
-        min_spice: z.number().int().min(0).max(5).optional().describe("Spice level 0 (none) to 5 (very hot)"),
-        max_spice: z.number().int().min(0).max(5).optional(),
-        exclude_allergens: z.array(z.string()).optional().describe(`Extra allergens to avoid for this request, on top of the profile. Known: ${ALLERGENS.join(", ")}`),
-        include_closed: z.boolean().optional().describe("Also list closed restaurants (they still cannot take orders)"),
-        limit: z.number().int().min(1).max(20).optional(),
+        query: z.string().max(100).nullish().describe("Free text matched against dish names, restaurant names and cuisines, e.g. 'paneer', 'biryani'"),
+        cuisine: z.string().max(40).nullish().describe("One of: Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South Indian, Street Food"),
+        veg_only: z.boolean().nullish(),
+        max_price: z.number().int().positive().nullish().describe("Maximum price of a single dish, in rupees"),
+        min_rating: z.number().min(0).max(5).nullish(),
+        max_eta_minutes: z.number().int().positive().nullish().describe("Maximum delivery time in minutes"),
+        min_spice: z.number().int().min(0).max(5).nullish().describe("Spice level 0 (none) to 5 (very hot)"),
+        max_spice: z.number().int().min(0).max(5).nullish(),
+        exclude_allergens: z.array(z.string()).nullish().describe(`Extra allergens to avoid for this request, on top of the profile. Known: ${ALLERGENS.join(", ")}`),
+        include_closed: z.boolean().nullish().describe("Also list closed restaurants (they still cannot take orders)"),
+        limit: z.number().int().min(1).max(20).nullish().describe("Restaurants to return (default 5). Ask for more only if the user wants more choice."),
       },
       outputSchema: out.searchOut,
       annotations: readOnly,
     },
-    async (args) => run(() => searchRestaurants(user, args)),
+    async (args) => run(() => searchRestaurants(user, withoutNulls(args))),
   );
 
   server.registerTool(
@@ -99,12 +107,12 @@ export function createTwiggyMcpServer(user: User): McpServer {
         "or the cart holds another restaurant's dishes (set replace_cart=true only after the user agrees to start over).",
       inputSchema: {
         dish_id: z.string().regex(/^[Dd]\d{4}$/).describe("Dish id like D0001"),
-        quantity: z.number().int().min(1).max(20).default(1),
-        replace_cart: z.boolean().default(false),
+        quantity: z.number().int().min(1).max(20).nullish().describe("Default 1"),
+        replace_cart: z.boolean().nullish().describe("Default false"),
       },
       outputSchema: out.cartOut,
     },
-    async ({ dish_id, quantity, replace_cart }) => run(() => addToCart(user, dish_id, quantity, replace_cart)),
+    async ({ dish_id, quantity, replace_cart }) => run(() => addToCart(user, dish_id, quantity ?? 1, replace_cart ?? false)),
   );
 
   server.registerTool(
@@ -154,13 +162,13 @@ export function createTwiggyMcpServer(user: User): McpServer {
         confirmation_id: z.string().min(1).max(80).describe("confirmation_id returned by preview_order"),
         acknowledge_warnings: z
           .boolean()
-          .default(false)
-          .describe("Must be true when preview_order returned requires_acknowledgement=true (order above ₹2,000 or over the user's budget); set it only after the user re-confirmed those warnings"),
+          .nullish()
+          .describe("Default false. Must be true when preview_order returned requires_acknowledgement=true (order above ₹2,000 or over the user's budget); set it only after the user re-confirmed those warnings"),
       },
       outputSchema: out.orderOut,
       annotations: { destructiveHint: false, idempotentHint: false },
     },
-    async ({ confirmation_id, acknowledge_warnings }) => run(() => placeOrder(user, confirmation_id, acknowledge_warnings)),
+    async ({ confirmation_id, acknowledge_warnings }) => run(() => placeOrder(user, confirmation_id, acknowledge_warnings ?? false)),
   );
 
   server.registerTool(
@@ -168,11 +176,11 @@ export function createTwiggyMcpServer(user: User): McpServer {
     {
       title: "Track an order",
       description: "Status and timeline of an order: PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED (or CANCELLED). Omit order_id for the latest order.",
-      inputSchema: { order_id: z.string().max(80).optional() },
+      inputSchema: { order_id: z.string().max(80).nullish() },
       outputSchema: out.orderOut,
       annotations: readOnly,
     },
-    async ({ order_id }) => run(() => trackOrder(user, order_id)),
+    async ({ order_id }) => run(() => trackOrder(user, order_id ?? undefined)),
   );
 
   server.registerTool(
