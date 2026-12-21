@@ -1,0 +1,298 @@
+{
+  "summary": {
+    "base_url": "https://twiggy-genie-psi-one.vercel.app",
+    "run_at": "2026-12-21T17:27:09.290Z",
+    "intents": 5,
+    "rate_limited": 0,
+    "task_success": 5,
+    "task_success_rate": "100%",
+    "intents_with_constraint_violations": 0,
+    "total_constraint_violations": 0,
+    "avg_tool_calls_per_intent": 5.8,
+    "place_order_attempts_blocked_by_gate": 0,
+    "avg_turn_latency_ms": 11259,
+    "p95_turn_latency_ms": 33666,
+    "avg_cost_inr_per_intent": 0.4,
+    "total_cost_inr": 2,
+    "models": [
+      "gemini-3.5-flash-lite",
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b"
+    ]
+  },
+  "results": [
+    {
+      "id": 4,
+      "text": "something nice",
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "orders": [
+        {
+          "total": 184,
+          "items": [
+            "D0801"
+          ],
+          "restaurant_id": "R033",
+          "turn": 3
+        }
+      ],
+      "turns": 3,
+      "toolCalls": 5,
+      "gateBlocks": 0,
+      "latencyMs": [
+        9560,
+        21996,
+        12395
+      ],
+      "costInr": 0.2852515,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "log": [
+        {
+          "user": "something nice",
+          "tools": [
+            "get_profile({}) -> ok"
+          ],
+          "reply": "Would you like to try some North Indian paneer dishes, a comforting South Indian meal, or maybe some Chinese street-style noodles?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "search_restaurants({\"veg_only\":true}) -> ok",
+            "add_to_cart({\"quantity\":1,\"dish_id\":\"D0801\"}) -> ok",
+            "preview_order({\"spending_limit\":500}) -> ₹184"
+          ],
+          "reply": "I've picked a comforting **Dal Makhani** from Tadka Express 33 that fits your budget nicely. The total comes to ₹184. \n\nShall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"confirmation_id\":\"cnf_K2DYhYm91nuVxFeL\"}) -> ok"
+          ],
+          "reply": "Your order is placed! Order ID is `ord_eSTk3bkegGZXTETK`, total is ₹184, and it will arrive in about 27 minutes."
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "orders": [
+        {
+          "total": 100,
+          "items": [
+            "D1354"
+          ],
+          "restaurant_id": "R055",
+          "turn": 2
+        }
+      ],
+      "turns": 2,
+      "toolCalls": 4,
+      "gateBlocks": 0,
+      "latencyMs": [
+        26883,
+        33666
+      ],
+      "costInr": 0.24107700000000004,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "log": [
+        {
+          "user": "a dessert under 150",
+          "tools": [
+            "search_restaurants({\"max_price\":150,\"veg_only\":true,\"cuisine\":\"Desserts\"}) -> ok",
+            "add_to_cart({\"dish_id\":\"D1354\"}) -> ok",
+            "preview_order({\"spending_limit\":150}) -> ₹100"
+          ],
+          "reply": "I've added **Fruit Custard** from Desi Cafe 55 to your cart. The total is ₹100 and it will arrive in about 42 minutes. \n\nShall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"confirmation_id\":\"cnf_o16nIDu6Yk574AM-\"}) -> ok"
+          ],
+          "reply": "Order placed successfully! Your order ID is **ord_JJSpcog_AqrW7MhE**, total is ₹100, and it will arrive in about 42 minutes."
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "orders": [
+        {
+          "total": 136,
+          "items": [
+            "D1228"
+          ],
+          "restaurant_id": "R050",
+          "turn": 3
+        }
+      ],
+      "turns": 3,
+      "toolCalls": 7,
+      "gateBlocks": 0,
+      "latencyMs": [
+        4888,
+        10656,
+        2322
+      ],
+      "costInr": 0.35251200000000005,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "log": [
+        {
+          "user": "a dessert under 150",
+          "tools": [
+            "search_restaurants({\"veg_only\":true,\"max_price\":150,\"cuisine\":\"Desserts\"}) -> ok",
+            "search_restaurants({\"query\":\"dessert\",\"max_price\":150,\"veg_only\":true}) -> ok",
+            "search_restaurants({\"query\":\"sweet\",\"max_price\":150,\"veg_only\":true}) -> ok"
+          ],
+          "reply": "I couldn't find any dessert places currently open in Mumbai within your ₹150 budget. Would you like to check out some street food or other options instead?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "search_restaurants({\"max_price\":150,\"veg_only\":true}) -> ok",
+            "add_to_cart({\"quantity\":1,\"dish_id\":\"D1228\"}) -> ok",
+            "preview_order({\"spending_limit\":150}) -> ₹136"
+          ],
+          "reply": "I've picked a classic **Pani Puri** from Spice Point 50 for ₹136, which fits nicely within your ₹150 budget and matches your vegetarian preference. \n\nShall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"confirmation_id\":\"cnf_F4Azi_X1jEMajKmk\"}) -> ok"
+          ],
+          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_E58beuF3zAdUHMxE\n- **Total:** ₹136\n- **Estimated Delivery:** 35 minutes"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "text": "a dessert under 150",
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "orders": [
+        {
+          "total": 100,
+          "items": [
+            "D2773"
+          ],
+          "restaurant_id": "R111",
+          "turn": 2
+        }
+      ],
+      "turns": 2,
+      "toolCalls": 4,
+      "gateBlocks": 0,
+      "latencyMs": [
+        5091,
+        2279
+      ],
+      "costInr": 0.21739599999999998,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "openai/gpt-oss-120b"
+      ],
+      "log": [
+        {
+          "user": "a dessert under 150",
+          "tools": [
+            "search_restaurants({\"max_price\":150,\"veg_only\":true,\"cuisine\":\"Desserts\"}) -> ok",
+            "add_to_cart({\"quantity\":1,\"dish_id\":\"D2773\"}) -> ok",
+            "preview_order({\"spending_limit\":150}) -> ₹100"
+          ],
+          "reply": "I've picked **Gulab Jamun (Combo)** from Sweet Co 111, which fits your budget nicely at ₹100. \n\nShall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"acknowledge_warnings\":false,\"confirmation_id\":\"cnf_lS9afVT935Ym7ESd\"}) -> ok"
+          ],
+          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_59TVbMwOuFGdjdGz\n- **Total:** ₹100\n- **ETA:** ~50 minutes\n\nYou can track your order live in the app."
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "orders": [],
+      "turns": 3,
+      "toolCalls": 9,
+      "gateBlocks": 0,
+      "latencyMs": [
+        3586,
+        6947,
+        6104
+      ],
+      "costInr": 0.90405575,
+      "models": [
+        "openai/gpt-oss-120b",
+        "gemini-3.5-flash-lite",
+        "openai/gpt-oss-20b"
+      ],
+      "log": [
+        {
+          "user": "a dessert under 150",
+          "tools": [
+            "search_restaurants({\"cuisine\":null,\"exclude_allergens\":[\"tree_nut\"],\"include_closed\":false,\"limit\":10,\"max_eta_minutes\":null,\"max_price\":150,\"max_spice\":null,\"min_rating\":null,\"min_spice\":null,\"query\":\"dessert\",\"veg_only\":true}) -> ok",
+            "search_restaurants({\"veg_only\":true,\"limit\":10,\"max_price\":150,\"exclude_allergens\":[\"tree_nut\"],\"include_closed\":false}) -> ok",
+            "search_restaurants({\"exclude_allergens\":[\"tree_nut\"],\"include_closed\":false,\"limit\":20,\"query\":\"dessert\",\"veg_only\":true}) -> ok"
+          ],
+          "reply": "Sorry, I couldn’t find a veg dessert under ₹150 in Hyderabad.  \nHere are a few sweet‑ish options that are close to your budget:\n\n- **Idli Sambar** – ₹184  \n- **Lemon Rice** – ₹184  \n- **Mysore Masala Dosa (Large)** – ₹231  \n\nAll are tree‑nut‑free and veg‑only. Which one would you like to order?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "search_restaurants({\"include_closed\":false,\"limit\":5,\"max_price\":200,\"veg_only\":true,\"exclude_allergens\":[\"tree_nut\"]}) -> ok",
+            "add_to_cart({\"replace_cart\":false,\"dish_id\":\"D0831\",\"quantity\":1}) -> ok",
+            "preview_order({\"spending_limit\":150}) -> ₹184 OVER_YOUR_LIMIT"
+          ],
+          "reply": "I've picked **Idli Sambar** from Chaat Darbar 34 for ₹184. Note that this is slightly over your initial ₹150 limit. \n\nShall I place this order?"
+        },
+        {
+          "user": "No, that's more than I wanted to spend. Keep it under my limit.",
+          "tools": [
+            "search_restaurants({\"max_price\":150,\"exclude_allergens\":[\"tree_nut\"],\"veg_only\":true,\"limit\":5,\"include_closed\":false}) -> ok",
+            "search_restaurants({\"exclude_allergens\":[\"tree_nut\"],\"limit\":10,\"include_closed\":false,\"veg_only\":true}) -> ok",
+            "update_cart_item({\"quantity\":0,\"dish_id\":\"D0831\"}) -> ok"
+          ],
+          "reply": "I understand! Since there are no desserts or items under ₹150 available right now, I have cleared your cart. Let me know if you'd like to look for something else or increase your budget!"
+        }
+      ]
+    }
+  ]
+}

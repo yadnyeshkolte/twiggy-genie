@@ -30,7 +30,7 @@ flowchart LR
   end
 
   LLM1[(Gemini Flash)]
-  LLM2[(Groq gpt-oss-120b<br/>fallback)]
+  LLM2[(Groq gpt-oss-120b, then gpt-oss-20b<br/>fallbacks)]
   DB[(Postgres<br/>Neon, Mumbai)]
 
   W -- cookie --> CHAT
@@ -82,7 +82,7 @@ sequenceDiagram
 | Never break diet or allergens (M5) | `lib/guardrails.ts` `dishBlocks`, called by `add_to_cart`, `preview_order` and again in `place_order` | Search hides unsafe dishes and reports how many it hid (`filtered_out_for_safety_count`, with up to 5 examples); adding one returns `DIET_VIOLATION` or `ALLERGEN_CONFLICT` |
 | Closed restaurants can't take orders (M2) | same | `RESTAURANT_CLOSED` at add, preview and place |
 | `place_order` needs a valid, unexpired id (M3) | `services/orders.ts` | Bound to the user and the exact cart (hash), 10-minute TTL, single use under a row lock |
-| Ask again above ₹2,000 (M5) | `preview_order` warnings, `place_order` | `HIGH_VALUE` (and `OVER_BUDGET`) need `acknowledge_warnings: true`, which the agent may set only after a second yes |
+| Ask again above ₹2,000 (M5) | `preview_order` warnings, `place_order` | `HIGH_VALUE` (and `OVER_BUDGET`, `OVER_YOUR_LIMIT`) need `acknowledge_warnings: true`, which the agent may set only after a second yes |
 | Always preview and wait for "yes" (M4) | `agent/policy.ts` (Genie) and `place_order` (everyone) | Genie's gate also requires the preview to come from an earlier turn and the latest user message to be an explicit yes, so a model can't preview and place in one breath |
 | Ignore injected restaurant text (M5) | `sanitizeDescription`, the order schema | Instruction-like sentences are removed from descriptions and flagged; the delivery address is never a tool input, only the profile's |
 | Per-user auth (M3) | `lib/auth.ts`, every service query | Opaque tokens stored as SHA-256; every cart, confirmation and order query filters by `user_id` |
@@ -180,12 +180,13 @@ ETA = the dish's prep minutes (the slowest item in the cart) + travel minutes, w
 - **Guardrails in services, not in the prompt.** The prompt explains the rules so Genie behaves well, but nothing depends on the model obeying it. A raw MCP client calling `place_order` directly gets exactly the same checks.
 - **Two-step order with a cart-bound confirmation.** Stricter than a boolean `confirm` flag: an id from an old preview stops working as soon as the cart changes, expires after 10 minutes, and works once. The cost is one extra tool call per order.
 - **`OVER_BUDGET` also needs a second confirmation.** The brief only requires this above ₹2,000. Going over the user's own budget is the "budget trap" in the dataset (`max_total`), so the same mechanism applies. `preview_order.next_step`, the error and the tool schema all say how to proceed, so any client can complete such an order once the user agrees.
+- **A price limit stated in the chat is checked in code too.** "Under ₹150" lives in the conversation, not the profile, so `preview_order` takes an optional `spending_limit`; a total above it returns `OVER_YOUR_LIMIT` and blocks `place_order` like the other warnings. The agent still has to pass the limit, but once passed, the check no longer depends on the model remembering it. The first eval run found this gap: after a "you choose", a turn served partly by the fallback model ordered a ₹272 dosa for "a dessert under 150".
 - **Unsafe dishes are filtered out of search and counted.** Genie can say "I hid 4 dishes with peanuts" without ever showing them as options. `get_menu` still shows the full menu, with `safe_for_you` and a reason per dish.
 - **Allergens the data doesn't tag** (e.g. sesame) are stored and reported as `allergens_not_checkable` rather than rejected or silently treated as safe.
 - **Addresses sit at the city's reference point.** There is no geocoder: the address text is kept for the order, and distance uses the city's coordinates (restaurants are 1.3 to 12 km from it). This is good enough for ETAs and avoids a paid API.
 - **`is_open` is authoritative; `open_hours` is informational.** The dataset's `is_open` flag is what decides whether a restaurant can take orders, so behaviour is reproducible for graders regardless of the time of day.
 - **Cancellation only before pickup.** Allowed while PLACED, ACCEPTED or PREPARING; refused once OUT_FOR_DELIVERY.
-- **Free-tier LLMs with fallback.** Gemini Flash first, then Groq if a call fails before streaming starts. Every call records which model served it, so eval cost and latency are attributed correctly. Cost is reported at list price even when the free tier makes it ₹0.
+- **Free-tier LLMs with fallback.** Gemini Flash-Lite first, then two Groq models, each with its own per-minute quota, if a call fails before streaming starts or its stream opens with an error. If all of them are rate-limited, the wrapper waits out the advertised delay (at most 8 s) once and tries again. Groq rejects any request above 8,000 tokens on the free tier, so search results are kept compact (5 restaurants and 3 dishes by default). Every call records which model served it, so eval cost and latency are attributed correctly. Cost is reported at list price even when the free tier makes it ₹0.
 
 ## Security notes
 
