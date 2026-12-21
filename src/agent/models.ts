@@ -1,6 +1,7 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createGroq } from "@ai-sdk/groq";
 import type { LanguageModelV4, LanguageModelV4CallOptions } from "@ai-sdk/provider";
+import { DomainError } from "@/lib/errors";
 
 /**
  * Primary: Gemini Flash (free tier). Fallback: Groq. Free tiers rate-limit, so if the primary call
@@ -58,6 +59,6 @@ export function genieModel(): LanguageModelV4 {
   const f = fallback();
   if (p && f) return withFallback(p, f);
   const one = p ?? f;
-  if (!one) throw new Error("No LLM configured: set GOOGLE_GENERATIVE_AI_API_KEY and/or GROQ_API_KEY.");
+  if (!one) throw new DomainError("GENIE_UNAVAILABLE", "Genie is not connected to a language model on this server yet. The Twiggy MCP server and the cart and orders pages still work.");
   return one;
 }

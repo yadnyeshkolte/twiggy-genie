@@ -13,6 +13,7 @@ const STATUS: Record<string, number> = {
   CART_CHANGED: 409,
   CART_HAS_OTHER_RESTAURANT: 409,
   CONFIRMATION_ALREADY_USED: 409,
+  GENIE_UNAVAILABLE: 503,
 };
 
 export function errorResponse(e: unknown) {
