@@ -75,6 +75,9 @@ async function chatTurn(token: string, history: UIMessage[]) {
       const retryable = lastStatus === 429 || lastStatus >= 500 || /rate|quota|429|exhausted/i.test(text);
       if (!retryable || attempt >= RETRIES) throw Object.assign(new Error(text.slice(0, 200)), { rateLimited: retryable });
       await sleep(20_000 * (attempt + 1));
+      // A failed first turn may already have added dishes; start the retry from an empty cart so add_to_cart
+      // (which adds to the quantity) cannot double the bill.
+      if (history.length === 1) await fetch(`${BASE}/api/cart`, { method: "DELETE", headers: { authorization: `Bearer ${token}` } });
     }
   }
 }
