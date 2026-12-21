@@ -114,7 +114,7 @@ export function orderView(o: Order, restaurantName?: string) {
     order_id: o.id,
     restaurant_id: o.restaurantId,
     restaurant_name: restaurantName,
-    items: o.items,
+    items: o.items.map((i) => ({ dish_id: i.dishId, name: i.name, quantity: i.quantity, unit_price: i.unitPrice })),
     total: o.total,
     currency: "INR",
     delivery_address: o.deliveryAddress,

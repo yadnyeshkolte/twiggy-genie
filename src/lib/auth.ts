@@ -8,6 +8,13 @@ import type { User } from "@/db/schema";
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, keylen: number) => Promise<Buffer>;
 
 export const SESSION_COOKIE = "tg_session";
+export const sessionCookie = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+  maxAge: 7 * 24 * 3600,
+};
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TOKEN_TTL_MS = { web: 7 * DAY_MS, mcp: 90 * DAY_MS, eval: 30 * DAY_MS } as const;
 export type TokenKind = keyof typeof TOKEN_TTL_MS;
