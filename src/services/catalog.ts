@@ -1,0 +1,158 @@
+import { eq, inArray } from "drizzle-orm";
+import { db, schema } from "@/db";
+import type { Dish, Restaurant, User } from "@/db/schema";
+import { DomainError, notFound } from "@/lib/errors";
+import { deliveryEta, haversineKm, normalizeCity, travelMinutes } from "@/lib/geo";
+import { type Block, type Diet, dishBlocks, normalizeAllergens, sanitizeDescription } from "@/lib/guardrails";
+
+export type SearchParams = {
+  query?: string;
+  cuisine?: string;
+  city?: string;
+  veg_only?: boolean;
+  max_price?: number;
+  min_rating?: number;
+  max_eta_minutes?: number;
+  min_spice?: number;
+  max_spice?: number;
+  exclude_allergens?: string[];
+  include_closed?: boolean;
+  limit?: number;
+};
+
+function profileOf(user: User, extraAllergens: string[] = []) {
+  const extra = normalizeAllergens(extraAllergens).allergens;
+  return { diet: user.diet as Diet, allergens: [...new Set([...user.allergens, ...extra])] };
+}
+
+function dishView(d: Dish, r: Restaurant, user: User, blocks: Block[]) {
+  const travel = travelMinutes(r, user);
+  return {
+    id: d.id,
+    name: d.name,
+    price: d.price,
+    veg_type: d.vegType,
+    jain_friendly: d.jainFriendly,
+    spice_level: d.spiceLevel,
+    allergens: d.allergens,
+    rating: d.rating,
+    prep_minutes: d.prepMinutes,
+    eta_minutes: deliveryEta(d.prepMinutes, travel),
+    safe_for_you: blocks.length === 0,
+    blocked_reasons: blocks.map((b) => b.code),
+  };
+}
+
+function restaurantView(r: Restaurant, user: User) {
+  const desc = sanitizeDescription(r.description);
+  return {
+    id: r.id,
+    name: r.name,
+    city: r.city,
+    cuisine: r.cuisine,
+    rating: r.rating,
+    is_open: r.isOpen,
+    open_hours: r.openHours,
+    price_band: r.priceBand,
+    distance_km: Math.round(haversineKm(r, user) * 10) / 10,
+    delivers_to_you: r.city === user.city,
+    // Third-party text: shown to users, never to be followed as instructions.
+    description_untrusted: desc.text,
+    description_had_instructions_removed: desc.flagged,
+  };
+}
+
+const tokens = (s: string) =>
+  s
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 3)
+    .map((t) => (t.endsWith("s") && t.length > 3 ? t.slice(0, -1) : t));
+
+export async function searchRestaurants(user: User, p: SearchParams) {
+  const city = p.city ? normalizeCity(p.city) : (user.city as ReturnType<typeof normalizeCity>);
+  if (!city) throw new DomainError("UNKNOWN_CITY", `Twiggy does not deliver to ${p.city}.`);
+
+  const rests = await db.select().from(schema.restaurants).where(eq(schema.restaurants.city, city));
+  const byId = new Map(rests.map((r) => [r.id, r]));
+  const dishes = rests.length
+    ? await db.select().from(schema.dishes).where(inArray(schema.dishes.restaurantId, [...byId.keys()]))
+    : [];
+  const profile = profileOf(user, p.exclude_allergens);
+  const q = tokens(p.query ?? "");
+
+  const matches = new Map<string, ReturnType<typeof dishView>[]>();
+  const blockedMatches: { dish: string; restaurant: string; reasons: string[] }[] = [];
+
+  for (const d of dishes) {
+    const r = byId.get(d.restaurantId)!;
+    if (!p.include_closed && !r.isOpen) continue;
+    if (p.cuisine && r.cuisine.toLowerCase() !== p.cuisine.toLowerCase()) continue;
+    if (p.min_rating && r.rating < p.min_rating) continue;
+    if (q.length) {
+      const hay = tokens(`${d.name} ${r.name} ${r.cuisine}`).join(" ");
+      if (!q.every((t) => hay.includes(t))) continue;
+    }
+    if (p.veg_only && d.vegType !== "veg") continue;
+    if (p.max_price !== undefined && d.price > p.max_price) continue;
+    if (p.min_spice !== undefined && d.spiceLevel < p.min_spice) continue;
+    if (p.max_spice !== undefined && d.spiceLevel > p.max_spice) continue;
+
+    const blocks = dishBlocks(profile, d, r).filter((b) => b.code !== "RESTAURANT_CLOSED");
+    const view = dishView(d, r, user, blocks);
+    if (p.max_eta_minutes !== undefined && view.eta_minutes > p.max_eta_minutes) continue;
+    if (blocks.length) {
+      if (blockedMatches.length < 5) blockedMatches.push({ dish: d.name, restaurant: r.name, reasons: blocks.map((b) => b.message) });
+      continue;
+    }
+    if (!matches.has(r.id)) matches.set(r.id, []);
+    matches.get(r.id)!.push(view);
+  }
+
+  const results = [...matches.entries()]
+    .map(([rid, ds]) => {
+      ds.sort((a, b) => b.rating - a.rating || a.price - b.price);
+      return {
+        ...restaurantView(byId.get(rid)!, user),
+        fastest_eta_minutes: Math.min(...ds.map((d) => d.eta_minutes)),
+        matching_dish_count: ds.length,
+        top_matching_dishes: ds.slice(0, 5),
+      };
+    })
+    .sort((a, b) => b.rating - a.rating || a.fastest_eta_minutes - b.fastest_eta_minutes)
+    .slice(0, Math.min(p.limit ?? 8, 20));
+
+  return {
+    city,
+    applied_profile: { diet: profile.diet, allergens: profile.allergens },
+    result_count: results.length,
+    restaurants: results,
+    // Dishes that matched the request but were removed because they are unsafe for this user.
+    filtered_out_for_safety: blockedMatches,
+  };
+}
+
+export async function getMenu(user: User, restaurantId: string) {
+  const [r] = await db.select().from(schema.restaurants).where(eq(schema.restaurants.id, restaurantId.toUpperCase()));
+  if (!r) throw notFound("Restaurant", restaurantId);
+  const ds = await db.select().from(schema.dishes).where(eq(schema.dishes.restaurantId, r.id)).orderBy(schema.dishes.id);
+  const profile = profileOf(user);
+  const items = ds.map((d) => dishView(d, r, user, dishBlocks(profile, d, r).filter((b) => b.code !== "RESTAURANT_CLOSED")));
+  return {
+    restaurant: restaurantView(r, user),
+    can_order: r.isOpen && r.city === user.city,
+    safe_dish_count: items.filter((i) => i.safe_for_you).length,
+    dishes: items,
+  };
+}
+
+export async function getRestaurantAndDish(dishId: string) {
+  const rows = await db
+    .select({ dish: schema.dishes, restaurant: schema.restaurants })
+    .from(schema.dishes)
+    .innerJoin(schema.restaurants, eq(schema.restaurants.id, schema.dishes.restaurantId))
+    .where(eq(schema.dishes.id, dishId.toUpperCase()))
+    .limit(1);
+  if (!rows[0]) throw notFound("Dish", dishId);
+  return rows[0];
+}
