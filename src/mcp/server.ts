@@ -152,7 +152,10 @@ export function createTwiggyMcpServer(user: User): McpServer {
         "Set acknowledge_warnings=true only after the user explicitly re-confirmed the warnings from the preview. Only call after the user said yes.",
       inputSchema: {
         confirmation_id: z.string().min(1).max(80).describe("confirmation_id returned by preview_order"),
-        acknowledge_warnings: z.boolean().default(false),
+        acknowledge_warnings: z
+          .boolean()
+          .default(false)
+          .describe("Must be true when preview_order returned requires_acknowledgement=true (order above ₹2,000 or over the user's budget); set it only after the user re-confirmed those warnings"),
       },
       outputSchema: out.orderOut,
       annotations: { destructiveHint: false, idempotentHint: false },

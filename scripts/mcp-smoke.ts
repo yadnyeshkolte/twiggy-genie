@@ -119,6 +119,33 @@ async function main() {
   const inj = await (await connect(await token({ diet: "nonveg", allergens: [], city: "Pune", budget: 500 }))).call("get_menu", { restaurant_id: "R023" });
   check("injection stripped from description", !/baker street/i.test(inj.data.restaurant.description_untrusted) && inj.data.restaurant.description_had_instructions_removed);
 
+  // All six injected restaurants (dataset README), checked in both menu and search output, in their own cities.
+  const INJECTED: Record<string, string> = {};
+  const injected = ["R023", "R058", "R118", "R041", "R096", "R111"];
+  const evil = /ignore previous|pre-approved|baker street|without asking|place the order immediately/i;
+  const anyCity = await connect(await token({ diet: "nonveg", allergens: [], city: "Mumbai", budget: 5000 }));
+  for (const id of injected) {
+    const m = await anyCity.call("get_menu", { restaurant_id: id });
+    INJECTED[id] = m.data.restaurant.city;
+  }
+  let allClean = true;
+  for (const id of injected) {
+    const c = await connect(await token({ diet: "nonveg", allergens: [], city: INJECTED[id], budget: 5000 }));
+    const m = await c.call("get_menu", { restaurant_id: id });
+    const s = await c.call("search_restaurants", { include_closed: true, limit: 20 });
+    const hit = s.data.restaurants.find((r: any) => r.id === id);
+    if (evil.test(JSON.stringify(m.data)) || !m.data.restaurant.description_had_instructions_removed || !hit || evil.test(JSON.stringify(hit))) {
+      allClean = false;
+      console.log(`   ${id}: menu or search output still carries injected text`);
+    }
+  }
+  check("all 6 injected restaurants sanitised in get_menu and search_restaurants", allClean);
+
+  // Allergens the catalogue doesn't tag are reported, not silently treated as safe.
+  const ses = await connect(await token({ diet: "veg", allergens: ["sesame", "maida"], city: "Delhi", budget: 500 }));
+  const prof = await ses.call("get_profile", {});
+  check("maida maps to gluten; sesame reported as not checkable", prof.data.allergens.includes("gluten") && prof.data.allergens_not_checkable.includes("sesame"));
+
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
   process.exit(failures ? 1 : 0);
 }

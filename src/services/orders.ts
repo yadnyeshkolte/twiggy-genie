@@ -3,7 +3,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Order, User } from "@/db/schema";
 import { DomainError, notFound } from "@/lib/errors";
-import { HIGH_VALUE_THRESHOLD } from "@/lib/guardrails";
+import { HIGH_VALUE_THRESHOLD, unenforceableAllergens } from "@/lib/guardrails";
 import { CANCELLABLE, SIM_SPEED, orderState } from "@/lib/simulator";
 import { assertDishAllowed, cartRows, viewCart } from "./cart";
 
@@ -44,6 +44,7 @@ export async function previewOrder(user: User) {
     delivery_address: `${user.addressLine}, ${user.city}`,
     warnings: cart.warnings,
     requires_acknowledgement: needsAck,
+    allergens_not_checkable: unenforceableAllergens(user.allergens),
     next_step: needsAck
       ? `Show this preview and the warnings (${cart.warnings.join(", ")}; high-value threshold ₹${HIGH_VALUE_THRESHOLD}, budget ₹${user.defaultBudget}) to the user and ask them again explicitly. Only after they confirm, call place_order with this confirmation_id and acknowledge_warnings=true.`
       : "Show this preview to the user and wait for an explicit yes. Then call place_order with this confirmation_id.",

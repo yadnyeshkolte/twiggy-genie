@@ -4,6 +4,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db, schema } from "@/db";
 import type { User } from "@/db/schema";
+import { unenforceableAllergens } from "./guardrails";
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, keylen: number) => Promise<Buffer>;
 
@@ -87,6 +88,8 @@ export function publicUser(u: User) {
     address: u.addressLine,
     diet: u.diet,
     allergens: u.allergens,
+    // stored but not tagged in the catalogue: dishes cannot be checked for these, so say so instead of implying "safe"
+    allergens_not_checkable: unenforceableAllergens(u.allergens),
     default_budget: u.defaultBudget,
   };
 }

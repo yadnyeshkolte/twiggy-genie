@@ -40,6 +40,7 @@ export const profileOut = z.object({
   address: z.string(),
   diet: z.string(),
   allergens: z.array(z.string()),
+  allergens_not_checkable: z.array(z.string()).describe("Allergens on the profile that the menu data does not tag; tell the user dishes cannot be verified for these"),
   default_budget: z.number(),
 });
 
@@ -108,6 +109,7 @@ export const previewOut = z.object({
   delivery_address: z.string(),
   warnings: z.array(z.string()),
   requires_acknowledgement: z.boolean(),
+  allergens_not_checkable: z.array(z.string()),
   next_step: z.string(),
 });
 

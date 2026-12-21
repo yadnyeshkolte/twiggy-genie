@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deliveryEta, haversineKm, normalizeCity, travelMinutes } from "@/lib/geo";
-import { dietAllows, dishBlocks, normalizeAllergens, orderWarnings, sanitizeDescription } from "@/lib/guardrails";
+import { dietAllows, dishBlocks, normalizeAllergens, orderWarnings, sanitizeDescription, unenforceableAllergens } from "@/lib/guardrails";
 import { orderState } from "@/lib/simulator";
 
 const dish = (vegType: "veg" | "egg" | "nonveg", jainFriendly = false, allergens: string[] = []) => ({
@@ -50,6 +50,18 @@ describe("allergen normalisation", () => {
   });
   it("reports unknown names instead of silently dropping them", () => {
     expect(normalizeAllergens(["kryptonite"]).unknown).toEqual(["kryptonite"]);
+  });
+});
+
+describe("Indian-English allergen words", () => {
+  it.each([
+    ["maida", "gluten"], ["atta", "gluten"], ["rava", "gluten"], ["ghee", "dairy"], ["curd", "dairy"],
+    ["kaju", "tree_nut"], ["badam", "tree_nut"], ["groundnut", "peanut"], ["soya", "soy"], ["jhinga", "shellfish"],
+  ])("%s -> %s", (word, tag) => {
+    expect(normalizeAllergens([word]).allergens).toContain(tag);
+  });
+  it("flags allergens the catalogue cannot check", () => {
+    expect(unenforceableAllergens(["peanut", "sesame", "mustard"])).toEqual(["sesame", "mustard"]);
   });
 });
 

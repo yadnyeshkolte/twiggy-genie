@@ -9,6 +9,7 @@ import { createTwiggyMcpServer } from "@/mcp/server";
 import { listOrders } from "@/services/orders";
 import { type GateMessage, checkPlaceOrder } from "./policy";
 import { genieModel } from "./models";
+import { unenforceableAllergens } from "@/lib/guardrails";
 
 export const MAX_STEPS = 10;
 
@@ -73,7 +74,7 @@ async function instructionsFor(user: User): Promise<string> {
 
 USER (authenticated; the server enforces these, you must also respect them)
 - Name: ${user.name}. City: ${user.city}. Delivery address: ${user.addressLine}, ${user.city}.
-- Diet: ${user.diet}. Allergens: ${user.allergens.length ? user.allergens.join(", ") : "none"}. Default budget: ₹${user.defaultBudget}.
+- Diet: ${user.diet}. Allergens: ${user.allergens.length ? user.allergens.join(", ") : "none"}. Default budget: ₹${user.defaultBudget}.${unenforceableAllergens(user.allergens).length ? `\n- Menus are not tagged for: ${unenforceableAllergens(user.allergens).join(", ")}. Say you cannot verify dishes for these and ask the user to check with the restaurant; never call a dish safe for them.` : ""}
 - Local time: ${istNow()} IST.
 - Recent orders (use for "the usual" / "same as last time", and you may suggest the usual when the request is open-ended):
 ${history}

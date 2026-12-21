@@ -16,16 +16,24 @@ export const HIGH_VALUE_THRESHOLD = 2000;
 /** Synonyms users type, mapped to dataset allergen tags. "nuts" maps to both nut tags on purpose. */
 const ALLERGEN_SYNONYMS: Record<string, Allergen[]> = {
   dairy: ["dairy"], milk: ["dairy"], lactose: ["dairy"], cheese: ["dairy"], paneer: ["dairy"],
-  gluten: ["gluten"], wheat: ["gluten"],
+  curd: ["dairy"], dahi: ["dairy"], yogurt: ["dairy"], yoghurt: ["dairy"], ghee: ["dairy"], butter: ["dairy"], cream: ["dairy"], khoa: ["dairy"],
+  gluten: ["gluten"], wheat: ["gluten"], maida: ["gluten"], atta: ["gluten"], flour: ["gluten"], rava: ["gluten"], sooji: ["gluten"],
+  suji: ["gluten"], semolina: ["gluten"], barley: ["gluten"], bread: ["gluten"],
   soy: ["soy"], soya: ["soy"], soybean: ["soy"],
   peanut: ["peanut"], peanuts: ["peanut"], groundnut: ["peanut"], groundnuts: ["peanut"],
   tree_nut: ["tree_nut"], "tree nut": ["tree_nut"], "tree nuts": ["tree_nut"], treenut: ["tree_nut"],
-  cashew: ["tree_nut"], almond: ["tree_nut"], walnut: ["tree_nut"], pistachio: ["tree_nut"],
+  cashew: ["tree_nut"], cashews: ["tree_nut"], almond: ["tree_nut"], almonds: ["tree_nut"], walnut: ["tree_nut"], pistachio: ["tree_nut"],
+  kaju: ["tree_nut"], badam: ["tree_nut"], pista: ["tree_nut"], hazelnut: ["tree_nut"], pecan: ["tree_nut"],
   nut: ["tree_nut", "peanut"], nuts: ["tree_nut", "peanut"],
-  egg: ["egg"], eggs: ["egg"],
+  egg: ["egg"], eggs: ["egg"], anda: ["egg"],
   shellfish: ["shellfish"], prawn: ["shellfish"], prawns: ["shellfish"], shrimp: ["shellfish"],
-  crab: ["shellfish"], lobster: ["shellfish"],
+  crab: ["shellfish"], lobster: ["shellfish"], jhinga: ["shellfish"],
 };
+
+/** Allergens on a profile that the catalogue does not tag (e.g. sesame), so Twiggy cannot check dishes for them. */
+export function unenforceableAllergens(allergens: string[]): string[] {
+  return allergens.filter((a) => !(ALLERGENS as readonly string[]).includes(a));
+}
 
 /** Normalise free-form allergen names. Unknown names are returned separately so callers can reject or report them. */
 export function normalizeAllergens(input: string[]): { allergens: Allergen[]; unknown: string[] } {
