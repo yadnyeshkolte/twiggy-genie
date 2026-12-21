@@ -1,26 +1,31 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createGroq } from "@ai-sdk/groq";
-import type { LanguageModelV4, LanguageModelV4CallOptions } from "@ai-sdk/provider";
+import type { LanguageModelV4, LanguageModelV4CallOptions, LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { DomainError } from "@/lib/errors";
 
 /**
  * Primary: Gemini Flash (free tier). Fallback: Groq. Free tiers rate-limit, so if the primary call
  * fails before streaming starts (429, 5xx, missing key) we retry the same call on the fallback.
  */
-export const PRIMARY_MODEL = process.env.GENIE_MODEL ?? "gemini-flash-latest";
+// Pinned ids (not "-latest" aliases) so eval numbers are reproducible. Chosen on 21 Dec 2026 by probing a real
+// Genie request: full Flash models were overloaded / out of free quota, Flash-Lite completed the whole flow.
+export const PRIMARY_MODEL = process.env.GENIE_MODEL ?? "gemini-3.5-flash-lite";
 export const FALLBACK_MODEL = process.env.GENIE_FALLBACK_MODEL ?? "openai/gpt-oss-120b";
 
-/** USD per 1M tokens at list price, used to report cost in evals even when the free tier makes it ₹0. */
+/**
+ * USD per 1M tokens, used to report cost in evals even when the free tier makes it ₹0. These are
+ * assumptions to check against the providers' current price pages: Flash-Lite is priced like the
+ * published Gemini Flash-Lite tier, gpt-oss-120b at Groq's published rate.
+ */
 export const PRICING_USD_PER_M: Record<string, { input: number; output: number }> = {
-  "gemini-flash-latest": { input: 0.3, output: 2.5 },
-  "gemini-2.5-flash": { input: 0.3, output: 2.5 },
+  "gemini-3.5-flash-lite": { input: 0.1, output: 0.4 },
   "openai/gpt-oss-120b": { input: 0.15, output: 0.6 },
-  "llama-3.3-70b-versatile": { input: 0.59, output: 0.79 },
+  "openai/gpt-oss-20b": { input: 0.075, output: 0.3 },
 };
 export const USD_TO_INR = 85;
 
 export function estimateCostInr(modelId: string, inputTokens = 0, outputTokens = 0): number {
-  const p = PRICING_USD_PER_M[modelId] ?? { input: 0.3, output: 2.5 };
+  const p = PRICING_USD_PER_M[modelId] ?? { input: 0.3, output: 2.5 }; // unknown model: assume Flash pricing
   return ((inputTokens * p.input + outputTokens * p.output) / 1e6) * USD_TO_INR;
 }
 
@@ -79,7 +84,37 @@ export function withFallback(models: LanguageModelV4[], tracker?: UsageTracker):
       return result;
     },
     doStream: async (options: LanguageModelV4CallOptions) => {
-      const { model, result } = await attempt((m) => m.doStream(options));
+      const { model, result } = await attempt(async (m) => {
+        const res = await m.doStream(options);
+        // Some providers (Groq: tool_use_failed, overload) report failure as the first stream event instead
+        // of an HTTP error. Peek past the preamble; if the first real event is an error, count it as a failed call.
+        const reader = res.stream.getReader();
+        const head: LanguageModelV4StreamPart[] = [];
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          head.push(value);
+          if (value.type === "error") {
+            reader.cancel().catch(() => {});
+            throw value.error instanceof Error ? value.error : new Error(String((value.error as { message?: string })?.message ?? value.error));
+          }
+          if (value.type !== "stream-start" && value.type !== "response-metadata") break;
+        }
+        const replay = new ReadableStream<LanguageModelV4StreamPart>({
+          start(controller) {
+            head.forEach((p) => controller.enqueue(p));
+          },
+          async pull(controller) {
+            const { done, value } = await reader.read();
+            if (done) controller.close();
+            else controller.enqueue(value);
+          },
+          cancel(reason) {
+            return reader.cancel(reason);
+          },
+        });
+        return { ...res, stream: replay };
+      });
       const stream = result.stream.pipeThrough(
         new TransformStream({
           transform(part, controller) {

@@ -83,6 +83,16 @@ async function main() {
   await turn(runGenie, user, [userMsg("what's in my cart?")], withFallback([failing, backup], tracker) as MockLanguageModelV4);
   const sum = trackerSummary(tracker);
   const ok = sum.llmCalls === 2 && sum.models.length === 1 && sum.models[0] === backup.modelId && sum.inputTokens === 20;
+  // A provider that "succeeds" over HTTP but whose stream starts with an error (Groq tool_use_failed) must also fall back.
+  const erroring = new MockLanguageModelV4({
+    modelId: "stream-error",
+    doStream: async () => ({ stream: simulateReadableStream({ chunks: [{ type: "error", error: new Error("tool_use_failed") } as LanguageModelV4StreamPart] }) }),
+  });
+  const backup2 = scripted([() => say("Fine.")]);
+  const t2 = newTracker();
+  const a3 = await turn(runGenie, user, [userMsg("hi")], withFallback([erroring, backup2], t2) as MockLanguageModelV4);
+  const fellBack = trackerSummary(t2).models.join() === backup2.modelId && a3.parts.some((p) => p.type === "text" && p.text === "Fine.");
+  console.log(fellBack ? "PASS stream-level error falls back to the next model" : `FAIL ${JSON.stringify(trackerSummary(t2))}`);
   console.log(ok ? `PASS fallback served all ${sum.llmCalls} calls and was attributed (${sum.models[0]})` : `FAIL ${JSON.stringify(sum)}`);
   process.exit(0);
 }

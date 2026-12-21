@@ -115,6 +115,8 @@ export async function runGenie({ user, messages, model }: { user: User; messages
       tools,
       stopWhen: isStepCount(MAX_STEPS),
       temperature: 0.2,
+      // The model wrapper already falls back to the second provider; SDK retries would replay the slow failing one.
+      maxRetries: 0,
       onFinish: () => close(),
       onError: () => close(),
     });
