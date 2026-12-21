@@ -34,31 +34,67 @@ function fallback(): LanguageModelV4 | null {
   return key ? createGroq({ apiKey: key })(FALLBACK_MODEL) : null;
 }
 
-/** Wrap two models so a failed call on the first transparently retries on the second. */
-export function withFallback(first: LanguageModelV4, second: LanguageModelV4): LanguageModelV4 {
-  const attempt = async <T>(fn: (m: LanguageModelV4) => PromiseLike<T>): Promise<T> => {
-    try {
-      return await fn(first);
-    } catch (e) {
-      console.warn(`[genie] ${first.modelId} failed (${(e as Error).message?.slice(0, 120)}); falling back to ${second.modelId}`);
-      return await fn(second);
+/** Per-request record of which model actually served each LLM call, with its token usage. */
+export type UsageTracker = { calls: { model: string; inputTokens: number; outputTokens: number }[] };
+
+export const newTracker = (): UsageTracker => ({ calls: [] });
+
+export function trackerSummary(t: UsageTracker) {
+  const inputTokens = t.calls.reduce((n, c) => n + c.inputTokens, 0);
+  const outputTokens = t.calls.reduce((n, c) => n + c.outputTokens, 0);
+  const costInr = t.calls.reduce((n, c) => n + estimateCostInr(c.model, c.inputTokens, c.outputTokens), 0);
+  return { models: [...new Set(t.calls.map((c) => c.model))], llmCalls: t.calls.length, inputTokens, outputTokens, costInr };
+}
+
+type V4Usage = { inputTokens?: { total?: number }; outputTokens?: { total?: number } };
+const record = (t: UsageTracker | undefined, model: string, usage: V4Usage | undefined) =>
+  t?.calls.push({ model, inputTokens: usage?.inputTokens?.total ?? 0, outputTokens: usage?.outputTokens?.total ?? 0 });
+
+/**
+ * Try models in order: if a call fails before streaming starts (429, 5xx, bad key) it is retried on the
+ * next one. Every call is recorded with the model that actually served it, so cost and latency reports
+ * stay honest when the free tier pushes traffic to the fallback.
+ */
+export function withFallback(models: LanguageModelV4[], tracker?: UsageTracker): LanguageModelV4 {
+  const attempt = async <T>(fn: (m: LanguageModelV4) => PromiseLike<T>): Promise<{ model: LanguageModelV4; result: T }> => {
+    let lastError: unknown;
+    for (const [i, m] of models.entries()) {
+      try {
+        return { model: m, result: await fn(m) };
+      } catch (e) {
+        lastError = e;
+        if (i < models.length - 1) console.warn(`[genie] ${m.modelId} failed (${(e as Error).message?.slice(0, 120)}); trying ${models[i + 1].modelId}`);
+      }
     }
+    throw lastError;
   };
   return {
     specificationVersion: "v4",
-    provider: `${first.provider}+fallback`,
-    modelId: first.modelId,
+    provider: models.map((m) => m.provider).join("+"),
+    modelId: models[0].modelId,
     supportedUrls: {},
-    doGenerate: (options: LanguageModelV4CallOptions) => attempt((m) => m.doGenerate(options)),
-    doStream: (options: LanguageModelV4CallOptions) => attempt((m) => m.doStream(options)),
+    doGenerate: async (options: LanguageModelV4CallOptions) => {
+      const { model, result } = await attempt((m) => m.doGenerate(options));
+      record(tracker, model.modelId, result.usage as V4Usage);
+      return result;
+    },
+    doStream: async (options: LanguageModelV4CallOptions) => {
+      const { model, result } = await attempt((m) => m.doStream(options));
+      const stream = result.stream.pipeThrough(
+        new TransformStream({
+          transform(part, controller) {
+            if (part.type === "finish") record(tracker, model.modelId, part.usage as V4Usage);
+            controller.enqueue(part);
+          },
+        }),
+      );
+      return { ...result, stream };
+    },
   };
 }
 
-export function genieModel(): LanguageModelV4 {
-  const p = primary();
-  const f = fallback();
-  if (p && f) return withFallback(p, f);
-  const one = p ?? f;
-  if (!one) throw new DomainError("GENIE_UNAVAILABLE", "Genie is not connected to a language model on this server yet. The Twiggy MCP server and the cart and orders pages still work.");
-  return one;
+export function genieModel(tracker?: UsageTracker): LanguageModelV4 {
+  const available = [primary(), fallback()].filter((m): m is LanguageModelV4 => m !== null);
+  if (available.length === 0) throw new DomainError("GENIE_UNAVAILABLE", "Genie is not connected to a language model on this server yet. The Twiggy MCP server and the cart and orders pages still work.");
+  return withFallback(available, tracker);
 }

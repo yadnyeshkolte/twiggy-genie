@@ -68,6 +68,22 @@ async function main() {
   const a2 = await turn(runGenie, user, history, m2);
   const placed = (a2.parts.find((p) => p.type === "dynamic-tool") as { output?: { status?: string } }).output;
   console.log(placed?.status === "PLACED" ? "PASS order placed after yes" : `FAIL ${JSON.stringify(placed)}`);
+
+  // Fallback + attribution: a primary that always fails (like a free-tier 429) must hand over to the
+  // fallback, and every recorded call must name the model that actually served it.
+  const { withFallback, newTracker, trackerSummary } = await import("../src/agent/models");
+  const failing = new MockLanguageModelV4({
+    modelId: "always-429",
+    doStream: async () => {
+      throw new Error("429 Too Many Requests");
+    },
+  });
+  const backup = scripted([() => call("view_cart", {}), () => say("Your cart is empty.")]);
+  const tracker = newTracker();
+  await turn(runGenie, user, [userMsg("what's in my cart?")], withFallback([failing, backup], tracker) as MockLanguageModelV4);
+  const sum = trackerSummary(tracker);
+  const ok = sum.llmCalls === 2 && sum.models.length === 1 && sum.models[0] === backup.modelId && sum.inputTokens === 20;
+  console.log(ok ? `PASS fallback served all ${sum.llmCalls} calls and was attributed (${sum.models[0]})` : `FAIL ${JSON.stringify(sum)}`);
   process.exit(0);
 }
 
