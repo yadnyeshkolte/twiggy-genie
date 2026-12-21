@@ -39,3 +39,8 @@ export function travelMinutes(from: { lat: number; lng: number }, to: { lat: num
 export function deliveryEta(prepMinutes: number, travel: number): number {
   return prepMinutes + travel;
 }
+
+/** "12 Brigade Road" + Bengaluru -> "12 Brigade Road, Bengaluru"; doesn't repeat a city already in the address. */
+export function fullAddress(addressLine: string, city: string): string {
+  return addressLine.toLowerCase().includes(city.toLowerCase()) ? addressLine : `${addressLine}, ${city}`;
+}

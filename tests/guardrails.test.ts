@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryEta, haversineKm, normalizeCity, travelMinutes } from "@/lib/geo";
+import { deliveryEta, fullAddress, haversineKm, normalizeCity, travelMinutes } from "@/lib/geo";
 import { dietAllows, dishBlocks, normalizeAllergens, orderWarnings, sanitizeDescription, unenforceableAllergens } from "@/lib/guardrails";
 import { orderState } from "@/lib/simulator";
 
@@ -83,6 +83,13 @@ describe("prompt-injection sanitising", () => {
   });
   it("leaves normal descriptions alone", () => {
     expect(sanitizeDescription("South Indian favourites in Bengaluru, cooked fresh.").flagged).toBe(false);
+  });
+});
+
+describe("delivery address", () => {
+  it("appends the city only when missing", () => {
+    expect(fullAddress("12 Brigade Road", "Bengaluru")).toBe("12 Brigade Road, Bengaluru");
+    expect(fullAddress("MG Road, Bengaluru", "Bengaluru")).toBe("MG Road, Bengaluru");
   });
 });
 

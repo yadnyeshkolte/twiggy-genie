@@ -6,6 +6,7 @@ import { DomainError, notFound } from "@/lib/errors";
 import { HIGH_VALUE_THRESHOLD, unenforceableAllergens } from "@/lib/guardrails";
 import { CANCELLABLE, SIM_SPEED, orderState } from "@/lib/simulator";
 import { assertDishAllowed, cartRows, viewCart } from "./cart";
+import { fullAddress } from "@/lib/geo";
 
 export const CONFIRMATION_TTL_MS = 10 * 60 * 1000;
 const newId = (prefix: string) => `${prefix}_${randomBytes(12).toString("base64url")}`;
@@ -41,7 +42,7 @@ export async function previewOrder(user: User) {
     total: cart.total,
     currency: "INR",
     eta_minutes: cart.eta_minutes,
-    delivery_address: `${user.addressLine}, ${user.city}`,
+    delivery_address: fullAddress(user.addressLine, user.city),
     warnings: cart.warnings,
     requires_acknowledgement: needsAck,
     allergens_not_checkable: unenforceableAllergens(user.allergens),
@@ -99,7 +100,7 @@ export async function placeOrder(user: User, confirmationId: string, acknowledge
         items: cart.items.map((i) => ({ dishId: i.dish_id, name: i.name, quantity: i.quantity, unitPrice: i.unit_price })),
         total: cart.total,
         // The address always comes from the user's profile, never from tool arguments or restaurant text.
-        deliveryAddress: `${user.addressLine}, ${user.city}`,
+        deliveryAddress: fullAddress(user.addressLine, user.city),
         prepMinutes: cart.prep_minutes,
         travelMinutes: cart.travel_minutes,
       })
