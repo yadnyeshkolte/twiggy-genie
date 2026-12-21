@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { Profile } from "@/lib/client/api";
 import { DIET_LABEL } from "@/lib/client/api";
+import { DietMark } from "./DietMark";
+import { GenieMark } from "./GenieMark";
 
 const NAV = [
   { href: "/genie", label: "Genie" },
@@ -11,10 +13,13 @@ const NAV = [
   { href: "/profile", label: "Profile" },
 ];
 
-export function Wordmark() {
+export function Wordmark({ href = "/", compact = false }: { href?: string; compact?: boolean }) {
   return (
-    <Link href="/" className="font-display text-2xl leading-none text-kokum">
-      Twiggy <span className="text-ink">Genie</span>
+    <Link href={href} className="flex items-center gap-2 font-display text-2xl leading-none text-kokum">
+      <GenieMark className="h-8 w-8" />
+      <span className={compact ? "sr-only sm:not-sr-only" : ""}>
+        Twiggy <span className="text-ink">Genie</span>
+      </span>
     </Link>
   );
 }
@@ -27,28 +32,40 @@ export function AppHeader({ profile }: { profile: Profile | null }) {
     router.replace("/login");
   }
   return (
-    <header className="border-b border-steel bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-        <Wordmark />
-        <nav className="flex gap-1 text-sm">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={path === n.href ? "page" : undefined}
-              className={`rounded-md px-3 py-1.5 ${path === n.href ? "bg-kokum-soft font-semibold text-kokum" : "text-ink-soft hover:text-ink"}`}
-            >
-              {n.label}
-            </Link>
-          ))}
+    <header className="sticky top-0 z-30 border-b border-steel bg-white/90 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center gap-x-4 px-4 py-2.5 sm:gap-x-8">
+        <Wordmark href="/genie" compact />
+        <nav className="flex gap-0.5 text-sm" aria-label="Main">
+          {NAV.map((n) => {
+            const here = path === n.href;
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={here ? "page" : undefined}
+                className={`relative px-2.5 py-2 sm:px-3 ${here ? "font-semibold text-kokum" : "text-ink-soft hover:text-ink"}`}
+              >
+                {n.label}
+                {here && <span aria-hidden className="absolute inset-x-2.5 -bottom-[11px] h-0.5 rounded-full bg-kokum sm:inset-x-3" />}
+              </Link>
+            );
+          })}
         </nav>
         {profile && (
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="hidden text-ink-soft sm:inline">
-              {profile.name}, {profile.city}. {DIET_LABEL[profile.diet]}
-              {profile.allergens.length > 0 && `, no ${profile.allergens.join(", ").replace("_", " ")}`}
-            </span>
-            <button onClick={logout} className="rounded-md px-2 py-1 text-ink-soft hover:text-ink">
+          <div className="ml-auto flex items-center gap-2 text-sm">
+            <Link
+              href="/profile"
+              title="Your diet and allergies. Twiggy checks every dish against these."
+              className="hidden items-center gap-2 rounded-full bg-page py-1 pr-3 pl-2 text-ink hover:bg-steel md:flex"
+            >
+              <DietMark type={profile.diet === "nonveg" ? "nonveg" : profile.diet === "eggetarian" ? "egg" : "veg"} />
+              <span className="font-medium">{profile.name.replace(/\s*\(demo\)$/, "")}</span>
+              <span className="text-ink-soft">
+                {DIET_LABEL[profile.diet]}
+                {profile.allergens.length > 0 && `, no ${profile.allergens.map((a) => a.replace("_", " ")).join(", ")}`}
+              </span>
+            </Link>
+            <button onClick={logout} className="rounded-md px-2 py-1.5 text-ink-soft hover:text-ink">
               Log out
             </button>
           </div>

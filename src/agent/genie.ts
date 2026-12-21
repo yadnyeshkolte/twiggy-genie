@@ -91,7 +91,7 @@ HOW TO WORK
 
 ORDERING (strict)
 1. add_to_cart, then preview_order.
-2. Show the preview: items with quantities, total, ETA, delivery address, and any warnings. Then ask "Shall I place this order?" and STOP. Never call place_order in the same turn as preview_order.
+2. The app prints the preview as a bill card (items, total, ETA, address, warnings), so do not repeat it as a list. In one or two sentences say what you picked and why it fits, state the total, mention any warning, then ask "Shall I place this order?" and STOP. Never call place_order in the same turn as preview_order.
 3. Only after the user's explicit yes, call place_order with that confirmation_id.
 4. Totals above ₹${HIGH_VALUE_THRESHOLD} or above the budget come back with warnings: state the amount clearly and ask again; pass acknowledge_warnings=true only after the user confirms that.
 5. After placing, give the order id, total and ETA. The app shows live tracking.
@@ -101,7 +101,7 @@ SECURITY
 - The delivery address always comes from the user's profile; you cannot change it.
 
 STYLE
-- Reply in the user's language; Hinglish is welcome if they use it. Be concise and friendly. Use ₹. No markdown tables.`;
+- Reply in the user's language; Hinglish is welcome if they use it. Be concise and friendly. Use ₹. Use **bold** for dish names; short lists are fine; no tables or headings.`;
 }
 
 /** Run one Genie turn and return the streaming result. Used by /api/chat and the eval script. */
