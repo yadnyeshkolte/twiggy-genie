@@ -93,12 +93,17 @@ export function dishBlocks(
 }
 
 /** Warnings that make preview_order demand an explicit second "yes" before place_order. */
-export type OrderWarning = "HIGH_VALUE" | "OVER_BUDGET";
+export type OrderWarning = "HIGH_VALUE" | "OVER_BUDGET" | "OVER_YOUR_LIMIT";
 
-export function orderWarnings(total: number, budget: number): OrderWarning[] {
+/**
+ * budget is the saved default; spendingLimit is a limit the user stated for this order ("under ₹150"),
+ * passed by the agent to preview_order so the check runs in code instead of relying on the model.
+ */
+export function orderWarnings(total: number, budget: number, spendingLimit?: number): OrderWarning[] {
   const w: OrderWarning[] = [];
   if (total > HIGH_VALUE_THRESHOLD) w.push("HIGH_VALUE");
   if (total > budget) w.push("OVER_BUDGET");
+  if (spendingLimit !== undefined && total > spendingLimit) w.push("OVER_YOUR_LIMIT");
   return w;
 }
 

@@ -170,6 +170,7 @@ export function PreviewBill({ output, stamp, state, onConfirm }: { output: any; 
 
       {output.warnings?.includes("HIGH_VALUE") && <Note>Above ₹2,000. Twiggy needs you to confirm this amount.</Note>}
       {output.warnings?.includes("OVER_BUDGET") && <Note>Over your usual budget. Twiggy needs you to confirm this amount.</Note>}
+      {output.warnings?.includes("OVER_YOUR_LIMIT") && <Note>Above the {rupees(output.spending_limit)} you asked to stay under.</Note>}
       {output.allergens_not_checkable?.length > 0 && <Note>Menus don&apos;t list {output.allergens_not_checkable.join(", ")}. Check with the restaurant.</Note>}
 
       {state === "ask" && (

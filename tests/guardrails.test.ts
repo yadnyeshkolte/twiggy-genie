@@ -69,6 +69,9 @@ describe("order warnings", () => {
   it("flags totals above ₹2,000 and above budget", () => {
     expect(orderWarnings(2001, 5000)).toEqual(["HIGH_VALUE"]);
     expect(orderWarnings(2000, 5000)).toEqual([]);
+    // A limit the user stated for this order ("under ₹150") is checked in code, not left to the model.
+    expect(orderWarnings(272, 500, 150)).toEqual(["OVER_YOUR_LIMIT"]);
+    expect(orderWarnings(150, 500, 150)).toEqual([]);
     expect(orderWarnings(600, 500)).toEqual(["OVER_BUDGET"]);
   });
 });

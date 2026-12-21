@@ -145,10 +145,17 @@ export function createTwiggyMcpServer(user: User): McpServer {
       description:
         "Validate the cart and get a confirmation_id (valid 10 minutes, for this exact cart). Show the preview to the user and get an explicit yes before calling place_order. " +
         "If requires_acknowledgement is true, ask the user again about the warnings.",
-      inputSchema: {},
+      inputSchema: {
+        spending_limit: z
+          .number()
+          .int()
+          .positive()
+          .nullish()
+          .describe("The most the user said they want to spend on this order, if they said one ('under ₹300' -> 300). A total above it comes back with an OVER_YOUR_LIMIT warning that needs their explicit agreement."),
+      },
       outputSchema: out.previewOut,
     },
-    async () => run(() => previewOrder(user)),
+    async ({ spending_limit }) => run(() => previewOrder(user, spending_limit ?? undefined)),
   );
 
   server.registerTool(

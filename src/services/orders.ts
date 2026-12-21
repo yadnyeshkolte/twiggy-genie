@@ -3,7 +3,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Order, User } from "@/db/schema";
 import { DomainError, notFound } from "@/lib/errors";
-import { HIGH_VALUE_THRESHOLD, unenforceableAllergens } from "@/lib/guardrails";
+import { HIGH_VALUE_THRESHOLD, orderWarnings, unenforceableAllergens } from "@/lib/guardrails";
 import { CANCELLABLE, SIM_SPEED, orderState } from "@/lib/simulator";
 import { assertDishAllowed, cartRows, viewCart } from "./cart";
 import { fullAddress } from "@/lib/geo";
@@ -15,13 +15,14 @@ const newId = (prefix: string) => `${prefix}_${randomBytes(12).toString("base64u
  * Step 1 of ordering. Validates the cart, freezes a snapshot (hash + total) and returns a
  * short-lived confirmation id. The caller must show this preview to the user and get a "yes".
  */
-export async function previewOrder(user: User) {
+export async function previewOrder(user: User, spendingLimit?: number) {
   const cart = await viewCart(user);
   if (!cart.restaurant || cart.items.length === 0) throw new DomainError("CART_EMPTY", "The cart is empty. Add dishes first.");
   if (!cart.restaurant.is_open) throw new DomainError("RESTAURANT_CLOSED", `${cart.restaurant.name} is closed and cannot take orders.`);
   const problems = cart.items.flatMap((i) => i.problems);
   if (problems.length) throw new DomainError("CART_HAS_BLOCKED_ITEMS", problems.join(" "));
 
+  const warnings = orderWarnings(cart.total, user.defaultBudget, spendingLimit);
   const id = newId("cnf");
   const expiresAt = new Date(Date.now() + CONFIRMATION_TTL_MS);
   await db.insert(schema.orderConfirmations).values({
@@ -29,11 +30,11 @@ export async function previewOrder(user: User) {
     userId: user.id,
     cartHash: cart.cart_hash,
     total: cart.total,
-    warnings: cart.warnings,
+    warnings,
     expiresAt,
   });
 
-  const needsAck = cart.warnings.length > 0;
+  const needsAck = warnings.length > 0;
   return {
     confirmation_id: id,
     expires_at: expiresAt.toISOString(),
@@ -43,11 +44,14 @@ export async function previewOrder(user: User) {
     currency: "INR",
     eta_minutes: cart.eta_minutes,
     delivery_address: fullAddress(user.addressLine, user.city),
-    warnings: cart.warnings,
+    warnings,
+    spending_limit: spendingLimit ?? null,
     requires_acknowledgement: needsAck,
     allergens_not_checkable: unenforceableAllergens(user.allergens),
     next_step: needsAck
-      ? `Show this preview and the warnings (${cart.warnings.join(", ")}; high-value threshold ₹${HIGH_VALUE_THRESHOLD}, budget ₹${user.defaultBudget}) to the user and ask them again explicitly. Only after they confirm, call place_order with this confirmation_id and acknowledge_warnings=true.`
+      ? warnings.includes("OVER_YOUR_LIMIT")
+        ? `The total ₹${cart.total} is above the ₹${spendingLimit} the user asked to stay under. Prefer changing the cart to fit; if nothing fits, say so and ask whether they want to go over. Only if they explicitly agree, call place_order with acknowledge_warnings=true.`
+        : `Show this preview and the warnings (${warnings.join(", ")}; high-value threshold ₹${HIGH_VALUE_THRESHOLD}, budget ₹${user.defaultBudget}) to the user and ask them again explicitly. Only after they confirm, call place_order with this confirmation_id and acknowledge_warnings=true.`
       : "Show this preview to the user and wait for an explicit yes. Then call place_order with this confirmation_id.",
   };
 }
