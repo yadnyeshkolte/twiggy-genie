@@ -110,6 +110,7 @@ export async function searchRestaurants(user: User, p: SearchParams) {
 
   const matches = new Map<string, ReturnType<typeof dishView>[]>();
   const blockedMatches: { dish: string; restaurant: string; reasons: string[] }[] = [];
+  let blockedCount = 0;
 
   for (const d of dishes) {
     const r = byId.get(d.restaurantId)!;
@@ -129,6 +130,7 @@ export async function searchRestaurants(user: User, p: SearchParams) {
     const view = dishView(d, r, user, blocks);
     if (p.max_eta_minutes !== undefined && view.eta_minutes > p.max_eta_minutes) continue;
     if (blocks.length) {
+      blockedCount++;
       if (blockedMatches.length < 5) blockedMatches.push({ dish: d.name, restaurant: r.name, reasons: blocks.map((b) => b.message) });
       continue;
     }
@@ -165,7 +167,8 @@ export async function searchRestaurants(user: User, p: SearchParams) {
           : "No matches. Relax a filter (price, ETA, spice, query) and search again.",
     restaurants: results,
     // Dishes that matched the request but were removed because they are unsafe for this user.
-    filtered_out_for_safety: blockedMatches,
+    filtered_out_for_safety: blockedMatches, // up to 5 examples
+    filtered_out_for_safety_count: blockedCount,
   };
 }
 

@@ -58,7 +58,8 @@ export const searchOut = z.object({
       top_matching_dishes: z.array(dish),
     }),
   ),
-  filtered_out_for_safety: z.array(z.object({ dish: z.string(), restaurant: z.string(), reasons: z.array(z.string()) })),
+  filtered_out_for_safety: z.array(z.object({ dish: z.string(), restaurant: z.string(), reasons: z.array(z.string()) })).describe("Up to 5 examples of matching dishes hidden because they break the user's diet or allergies"),
+  filtered_out_for_safety_count: z.number().describe("How many matching dishes were hidden for safety in total"),
 });
 
 export const menuOut = z.object({

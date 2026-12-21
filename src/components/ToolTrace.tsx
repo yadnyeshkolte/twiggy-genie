@@ -29,7 +29,8 @@ function summary(p: ToolPart): string {
       const f = [i.query && `"${i.query}"`, i.cuisine, i.veg_only && "veg only", i.max_price && `up to ${rupees(i.max_price)}`, i.max_eta_minutes && `within ${i.max_eta_minutes} min`, i.min_spice && `spice ${i.min_spice}+`, i.max_spice !== undefined && `spice up to ${i.max_spice}`]
         .filter(Boolean)
         .join(", ");
-      const safety = o.filtered_out_for_safety?.length ? `, ${o.filtered_out_for_safety.length} unsafe dishes hidden` : "";
+      const hidden = o.filtered_out_for_safety_count ?? o.filtered_out_for_safety?.length ?? 0;
+      const safety = hidden ? `, ${hidden} unsafe ${hidden === 1 ? "dish" : "dishes"} hidden` : "";
       return `${f || "everything"}: ${o.result_count ?? 0} restaurants${safety}`;
     }
     case "get_menu":
