@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DietMark } from "@/components/DietMark";
+import { SITE_URL } from "@/lib/site";
 
 const DEMO_STEPS = [
   { done: true, title: "Searched restaurants", detail: "veg only, spice 3+, up to ₹300, within 30 min: 5 restaurants, 4 unsafe dishes hidden" },
@@ -40,6 +41,13 @@ export default function Home() {
                 Connect your assistant
               </Link>
             </div>
+            <p className="mt-5 text-sm text-ink-soft">
+              Just looking?{" "}
+              <Link href="/login" className="font-semibold text-kokum">
+                Log in
+              </Link>{" "}
+              as demo@twiggy.app with password twiggy-demo-2026 (vegetarian, allergic to peanuts, Bengaluru).
+            </p>
           </div>
 
           <figure aria-label="Example conversation with Genie" className="rounded-2xl bg-steel p-5 sm:p-6">
@@ -92,11 +100,12 @@ export default function Home() {
             <div className="space-y-4 text-sm">
               <div>
                 <p className="font-medium">Server URL</p>
-                <code className="mt-1 block rounded bg-page p-3">/mcp (Streamable HTTP, Authorization: Bearer &lt;token&gt;)</code>
+                <code className="mt-1 block break-all rounded bg-page p-3">{SITE_URL}/mcp</code>
+                <p className="mt-1 text-ink-soft">Streamable HTTP, with the header Authorization: Bearer &lt;token&gt;</p>
               </div>
               <div>
                 <p className="font-medium">Test token for automated checks</p>
-                <pre className="mt-1 overflow-x-auto rounded bg-page p-3 text-xs leading-relaxed">{`curl -X POST /api/eval/token \\
+                <pre className="mt-1 overflow-x-auto rounded bg-page p-3 text-xs leading-relaxed">{`curl -X POST ${SITE_URL}/api/eval/token \\
   -H 'content-type: application/json' \\
   -d '{"diet":"veg","allergens":["peanut"],
        "city":"Bengaluru","budget":500}'`}</pre>

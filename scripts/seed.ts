@@ -1,6 +1,7 @@
 /**
  * Seed restaurants and dishes from the provided dataset, keeping the original ids (R001, D0001...).
- * Idempotent: re-running upserts every row. Usage: npm run db:seed
+ * Also creates the two public demo logins listed in the README (test accounts, not secrets).
+ * Idempotent: re-running upserts every row and resets the demo profiles. Usage: npm run db:seed
  */
 import "dotenv/config";
 import { readFileSync } from "node:fs";
@@ -58,7 +59,20 @@ async function main() {
         },
       });
   }
-  console.log(`Seeded ${restaurants.length} restaurants and ${dishes.length} dishes.`);
+  // Public demo logins (documented in the README so judges can try the web app).
+  const { hashPassword } = await import("../src/lib/auth");
+  const { CITIES } = await import("../src/lib/geo");
+  const DEMO_PASSWORD = "twiggy-demo-2026";
+  const demos = [
+    { email: "demo@twiggy.app", name: "Asha (demo)", city: "Bengaluru" as const, addressLine: "12 Brigade Road, Ashok Nagar", diet: "veg" as const, allergens: ["peanut"], defaultBudget: 500 },
+    { email: "demo-nonveg@twiggy.app", name: "Kabir (demo)", city: "Mumbai" as const, addressLine: "4 Hill Road, Bandra West", diet: "nonveg" as const, allergens: ["shellfish"], defaultBudget: 1500 },
+  ];
+  for (const d of demos) {
+    const values = { ...d, passwordHash: await hashPassword(DEMO_PASSWORD), lat: CITIES[d.city].lat, lng: CITIES[d.city].lng };
+    await db.insert(schema.users).values(values).onConflictDoUpdate({ target: schema.users.email, set: values });
+  }
+
+  console.log(`Seeded ${restaurants.length} restaurants, ${dishes.length} dishes and ${demos.length} demo logins.`);
   process.exit(0);
 }
 
