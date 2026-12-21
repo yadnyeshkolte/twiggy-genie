@@ -2,6 +2,7 @@
  * Seed restaurants and dishes from the provided dataset, keeping the original ids (R001, D0001...).
  * Also creates the two public demo logins listed in the README (test accounts, not secrets).
  * Idempotent: re-running upserts every row and resets the demo profiles. Usage: npm run db:seed
+ * (from a network that blocks port 5432: SEED_OVER_WEBSOCKET=1 npm run db:seed)
  */
 import "dotenv/config";
 import { readFileSync } from "node:fs";
@@ -18,7 +19,8 @@ type RawDish = {
 };
 
 async function main() {
-  const { db, schema } = await import("../src/db");
+  // SEED_OVER_WEBSOCKET=1: same schema through Neon's WebSocket driver, for networks that block port 5432.
+  const { db, schema } = (process.env.SEED_OVER_WEBSOCKET ? await import("./neon-ws-db") : await import("../src/db")) as typeof import("../src/db");
   const dir = join(process.cwd(), "data");
   const restaurants: RawRestaurant[] = JSON.parse(readFileSync(join(dir, "restaurants.json"), "utf8"));
   const dishes: RawDish[] = JSON.parse(readFileSync(join(dir, "dishes.json"), "utf8"));
