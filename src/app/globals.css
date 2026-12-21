@@ -37,13 +37,15 @@ body {
   font-variation-settings: "wdth" 90;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-haldi);
-  outline-offset: 2px;
-}
-
-::selection {
-  background: var(--color-haldi-soft);
+/* In the base layer so utilities (e.g. focus-visible:outline-none on the composer) can override it. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-haldi);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-haldi-soft);
+  }
 }
 
 /* The bill: printed receipt paper with a torn, perforated top and bottom edge. */

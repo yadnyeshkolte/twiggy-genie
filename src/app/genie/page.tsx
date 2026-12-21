@@ -51,6 +51,13 @@ export default function GeniePage() {
     void endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length, status]);
 
+  useEffect(() => {
+    if (!billOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setBillOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [billOpen]);
+
   // Read Genie's finished reply aloud when voice replies are on.
   const last = messages.at(-1);
   useEffect(() => {

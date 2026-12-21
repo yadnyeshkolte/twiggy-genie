@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Wordmark } from "@/components/AppHeader";
+import { AuthShell } from "@/components/AuthShell";
 import { type ProfileDraft, ProfileFields, inputCls } from "@/components/ProfileFields";
 import { api } from "@/lib/client/api";
 
@@ -29,11 +29,8 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-lg px-4 py-12">
-      <Wordmark />
-      <h1 className="mt-8 text-2xl font-bold">Create your account</h1>
-      <p className="mt-1 text-sm text-ink-soft">Genie uses your diet and allergies on every order, so set them carefully.</p>
-      <form onSubmit={submit} className="mt-6 space-y-5">
+    <AuthShell title="Create your account" lede="Twiggy checks every dish against your diet and allergies, so set them carefully. You can change them later.">
+      <form onSubmit={submit} className="mt-8 space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Email</span>
@@ -46,7 +43,7 @@ export default function SignupPage() {
         </div>
         <ProfileFields value={profile} onChange={setProfile} />
         {error && <p role="alert" className="text-sm text-chilli">{error}</p>}
-        <button disabled={pending} className="w-full rounded-lg bg-kokum py-2.5 font-semibold text-white hover:bg-kokum-dark disabled:opacity-50">
+        <button disabled={pending} className="w-full rounded-xl bg-kokum py-3 font-semibold text-white shadow-[0_2px_0_var(--color-kokum-dark)] hover:bg-kokum-dark disabled:opacity-50">
           {pending ? "Creating account…" : "Create account"}
         </button>
       </form>
@@ -56,6 +53,6 @@ export default function SignupPage() {
           Log in
         </Link>
       </p>
-    </main>
+    </AuthShell>
   );
 }

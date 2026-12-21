@@ -114,7 +114,7 @@ function Step({ part }: { part: ToolPart }) {
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full flex-wrap items-baseline gap-x-2 rounded py-1 text-left hover:bg-white/60">
         <span className={`font-semibold ${failed ? "text-chilli" : "text-ink"}`}>{failed ? `${label(part.toolName).short} refused` : label(part.toolName).done}</span>
         <span className="min-w-0 flex-1 text-ink-soft">{running ? "working…" : (part.errorText ?? summary(part))}</span>
-        <code className="font-mono text-[11px] text-ink-soft/70">{part.toolName}</code>
+        <code className="hidden font-mono text-[11px] text-ink-soft/70 sm:inline">{part.toolName}</code>
       </button>
       {open && (
         <pre className="mb-2 max-h-64 overflow-auto rounded-md bg-white px-3 py-2 font-mono text-[11px] leading-relaxed text-ink-soft shadow-[inset_0_0_0_1px_var(--color-steel)]">
