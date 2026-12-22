@@ -62,7 +62,14 @@ npx next start -p 3100 & BASE_URL=http://localhost:3100 npx tsx scripts/mcp-smok
 - **Local database:** docker container `twiggy-pg` on port 54329 (`npm run db:push && npm run db:seed`).
 - **Neon:** this network blocks port 5432, so migrate and seed Neon with `scripts/neon-migrate.ts` and `SEED_OVER_WEBSOCKET=1 npm run db:seed`, using the unpooled URL from `vercel env pull`.
 - **Live eval:** `BASE_URL=https://twiggy-genie-psi-one.vercel.app EVAL_DELAY_MS=6000 npm run eval`. Immutable deployment URLs sit behind Vercel auth, so use the public alias.
-- **UI changes:** look at the page in a browser on desktop and at 390 px wide before calling it done.
+- **UI changes:** follow *Responsive design rules* below.
+
+## Responsive design rules
+
+- Always write CSS/Tailwind mobile-first: default styles are for mobile, then `md:` and `lg:` for desktop.
+- After any UI change, use Playwright MCP to open the dev server (`npm run dev`), resize the viewport to **375x812** (mobile) and **1440x900** (desktop), and take screenshots.
+  - Before finishing, check both sizes for horizontal overflow and broken layout.
+  - For overflow, `document.documentElement.scrollWidth > document.documentElement.clientWidth` must be false.
 
 ## Design system (keep it consistent)
 
