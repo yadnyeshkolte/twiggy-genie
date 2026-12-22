@@ -37,7 +37,7 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-12 px-4 pt-8 pb-20 lg:grid-cols-[1.05fr_1fr] lg:pt-14">
+        <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-x-16 gap-y-12 px-4 pt-8 pb-20 lg:grid-cols-[1.05fr_1fr] lg:pt-14">
           <div>
             <h1 className="font-display text-[clamp(3.5rem,9vw,6.5rem)] leading-[0.95] text-kokum">
               Bolo,
@@ -66,7 +66,7 @@ export default function Home() {
         </section>
 
         <section className="border-y border-steel bg-white">
-          <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 lg:grid-cols-[1fr_1.3fr]">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 py-20 lg:grid-cols-[1fr_1.3fr]">
             <div>
               <h2 className="font-display text-4xl leading-tight text-kokum sm:text-5xl">The house rules aren&apos;t up to the AI</h2>
               <p className="mt-5 max-w-[30rem] leading-relaxed text-ink-soft">
@@ -91,7 +91,7 @@ export default function Home() {
         </section>
 
         <section id="assistants" className="bg-kokum-dark text-white">
-          <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 py-20 lg:grid-cols-2">
             <div>
               <h2 className="font-display text-4xl leading-tight sm:text-5xl">Order from the AI you already use</h2>
               <p className="mt-5 max-w-prose leading-relaxed text-white/80">

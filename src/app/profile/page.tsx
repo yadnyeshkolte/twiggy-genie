@@ -23,7 +23,7 @@ export default function ProfilePage() {
   return (
     <div className="min-h-screen">
       <AppHeader profile={profile} />
-      <main className="mx-auto grid max-w-6xl gap-10 px-4 py-8 lg:grid-cols-2">
+      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-8 lg:grid-cols-2">
         <section>
           <h1 className="font-display text-3xl text-kokum">Your profile</h1>
           {profile ? <ProfileForm key={profile.id} profile={profile} onSaved={setProfile} /> : <p className="mt-6 text-ink-soft">Loading…</p>}
