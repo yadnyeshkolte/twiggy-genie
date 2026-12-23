@@ -46,7 +46,7 @@ Live: https://twiggy-genie-psi-one.vercel.app (Vercel functions in `sin1`, Neon 
 ## Models and quotas
 
 - **Model chain:** `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.1-flash-lite-preview`, then Groq `openai/gpt-oss-120b`, `openai/gpt-oss-20b` (`src/agent/models.ts`, overridable with `GENIE_GEMINI_MODELS` / `GENIE_GROQ_MODELS`). Ids are pinned for reproducible evals. Probe a model with a real two-turn order before adding it.
-- **Resting:** a model out of daily quota is skipped for 15 min, an overloaded one for 30 s (`restAfterFailure`, tested in `tests/models.test.ts`).
+- **Resting:** a model out of daily quota is skipped for 15 min, an overloaded one for 30 s (`restAfterFailure`, tested in `tests/models.test.ts`). A model that sends nothing for 30 s is cut off, rests like an overloaded one, and the next model answers (`FIRST_EVENT_TIMEOUT_MS`).
 - **Vercel AI Gateway** is an opt-in last tier (`GENIE_GATEWAY_MODELS`). Its $5/month free credit needs a card on the Vercel account; without one every call is refused with `customer_verification_required`. Neon's AI Gateway (env vars from the Neon integration) needs a paid Neon plan.
 - **Gemini free tier:** **counted per model per day, per Google project** (free tier, per AI Studio on 23 Dec: 500/day and 15/min each for 3.5 and 3.1 Flash-Lite; the Google AI Pro trial adds no API quota or credit). Gemma 4 allows 14,400/day but returned "high demand" on every probe, so it is not in the chain. A full 40-intent eval uses about 300. Don't run the eval or live checks casually, and never while anything else is using the same key.
 - **Groq free tier:** 100 requests a day and 8,000 tokens a minute per model; refuses any single request over 8,000 tokens, so it cannot serve long turns.

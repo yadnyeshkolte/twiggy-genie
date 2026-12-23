@@ -67,14 +67,14 @@ function gateway(): LanguageModelV4[] {
 const restingUntil = new Map<string, number>();
 const isDailyQuota = (msg: string) => /per ?day|PerDay/i.test(msg);
 const DAILY_QUOTA_REST_MS = 15 * 60_000; // daily quotas reset at midnight Pacific; recheck now and then
-const BUSY_REST_MS = 30_000; // overloaded (503 "high demand")
+const BUSY_REST_MS = 30_000; // overloaded (503 "high demand"), or silent past FIRST_EVENT_TIMEOUT_MS
 
 export function restAfterFailure(modelId: string, e: unknown, now = Date.now()) {
   const msg = e instanceof Error ? e.message : String(e);
   let ms: number | null = null;
   if (isDailyQuota(msg)) ms = DAILY_QUOTA_REST_MS;
   else if (rateLimitRetryMs(e) !== null) ms = rateLimitRetryMs(e); // short: the wait-and-retry round below needs it back
-  else if (/high demand|overloaded|unavailable|\b503\b/i.test(msg)) ms = BUSY_REST_MS;
+  else if (/high demand|overloaded|unavailable|\b503\b|timed out/i.test(msg)) ms = BUSY_REST_MS;
   if (ms) restingUntil.set(modelId, now + ms);
 }
 
@@ -109,11 +109,19 @@ const record = (t: UsageTracker | undefined, model: string, usage: V4Usage | und
   t?.calls.push({ model, inputTokens: usage?.inputTokens?.total ?? 0, outputTokens: usage?.outputTokens?.total ?? 0 });
 
 /**
- * Try models in order: if a call fails before streaming starts (429, 5xx, bad key) it is retried on the
- * next one. Every call is recorded with the model that actually served it, so cost and latency reports
- * stay honest when the free tier pushes traffic to the fallback.
+ * How long a model may take to send its first real event before we give up on it and ask the next one.
+ * A model that opened the connection and then went silent used to hold the request until Vercel's
+ * 300-second limit, so the user got no reply at all (eval run 2, intent 4). Normal first events take a
+ * few seconds, and five models at this limit still fit well inside 300 s.
  */
-export function withFallback(models: LanguageModelV4[], tracker?: UsageTracker): LanguageModelV4 {
+const FIRST_EVENT_TIMEOUT_MS = 30_000;
+
+/**
+ * Try models in order: if a call fails before streaming starts (429, 5xx, bad key, silence) it is retried
+ * on the next one. Every call is recorded with the model that actually served it, so cost and latency
+ * reports stay honest when the free tier pushes traffic to the fallback.
+ */
+export function withFallback(models: LanguageModelV4[], tracker?: UsageTracker, firstEventTimeoutMs = FIRST_EVENT_TIMEOUT_MS): LanguageModelV4 {
   const attempt = async <T>(fn: (m: LanguageModelV4) => PromiseLike<T>): Promise<{ model: LanguageModelV4; result: T }> => {
     let lastError: unknown;
     // Free tiers limit requests and tokens per minute. If every model is rate-limited, wait out the shortest
@@ -150,35 +158,51 @@ export function withFallback(models: LanguageModelV4[], tracker?: UsageTracker):
     },
     doStream: async (options: LanguageModelV4CallOptions) => {
       const { model, result } = await attempt(async (m) => {
-        const res = await m.doStream(options);
-        // Some providers (Groq: tool_use_failed, overload) report failure as the first stream event instead
-        // of an HTTP error. Peek past the preamble; if the first real event is an error, count it as a failed call.
-        const reader = res.stream.getReader();
-        const head: LanguageModelV4StreamPart[] = [];
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          head.push(value);
-          if (value.type === "error") {
-            reader.cancel().catch(() => {});
-            throw value.error instanceof Error ? value.error : new Error(String((value.error as { message?: string })?.message ?? value.error));
+        // Each attempt gets its own abort signal, so a silent model can be cut off without stopping the turn.
+        // It still follows the caller's signal, so pressing Stop cancels the call too.
+        const ctrl = new AbortController();
+        const outer = options.abortSignal;
+        outer?.addEventListener("abort", () => ctrl.abort(outer.reason), { once: true });
+        const silent = new Error(`${m.modelId} timed out: no reply within ${firstEventTimeoutMs / 1000} s`);
+        const timer = setTimeout(() => ctrl.abort(silent), firstEventTimeoutMs);
+        const failFast = <T>(p: PromiseLike<T>) =>
+          Promise.race([Promise.resolve(p), new Promise<never>((_, reject) => ctrl.signal.addEventListener("abort", () => reject(ctrl.signal.reason), { once: true }))]);
+        try {
+          const res = await failFast(m.doStream({ ...options, abortSignal: ctrl.signal }));
+          // Some providers (Groq: tool_use_failed, overload) report failure as the first stream event instead
+          // of an HTTP error. Peek past the preamble; if the first real event is an error, count it as a failed call.
+          const reader = res.stream.getReader();
+          const head: LanguageModelV4StreamPart[] = [];
+          for (;;) {
+            const { done, value } = await failFast(reader.read()).catch((e) => {
+              reader.cancel().catch(() => {});
+              throw e;
+            });
+            if (done) break;
+            head.push(value);
+            if (value.type === "error") {
+              reader.cancel().catch(() => {});
+              throw value.error instanceof Error ? value.error : new Error(String((value.error as { message?: string })?.message ?? value.error));
+            }
+            if (value.type !== "stream-start" && value.type !== "response-metadata") break;
           }
-          if (value.type !== "stream-start" && value.type !== "response-metadata") break;
+          const replay = new ReadableStream<LanguageModelV4StreamPart>({
+            start(controller) {
+              head.forEach((p) => controller.enqueue(p));
+            },
+            async pull(controller) {
+              const { done, value } = await reader.read();
+              if (done) controller.close();
+              else controller.enqueue(value);
+            },
+            cancel(reason) {
+              return reader.cancel(reason);
+            },
+          });
+          return { ...res, stream: replay };
+        } finally {
+          clearTimeout(timer);
         }
-        const replay = new ReadableStream<LanguageModelV4StreamPart>({
-          start(controller) {
-            head.forEach((p) => controller.enqueue(p));
-          },
-          async pull(controller) {
-            const { done, value } = await reader.read();
-            if (done) controller.close();
-            else controller.enqueue(value);
-          },
-          cancel(reason) {
-            return reader.cancel(reason);
-          },
-        });
-        return { ...res, stream: replay };
       });
       const stream = result.stream.pipeThrough(
         new TransformStream({

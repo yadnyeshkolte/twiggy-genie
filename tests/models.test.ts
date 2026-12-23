@@ -1,5 +1,8 @@
+import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
+import { simulateReadableStream } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, describe, expect, it } from "vitest";
-import { awake, clearRests, msUntilAnyAwake, rateLimitRetryMs, restAfterFailure } from "@/agent/models";
+import { awake, clearRests, msUntilAnyAwake, rateLimitRetryMs, restAfterFailure, withFallback } from "@/agent/models";
 
 // Error texts as the providers actually sent them (trimmed).
 const GEMINI_DAILY =
@@ -54,5 +57,41 @@ describe("model rests", () => {
     restAfterFailure("a", new Error(GEMINI_DAILY), T0);
     restAfterFailure("b", new Error(GEMINI_DAILY), T0);
     expect(awake([m("a"), m("b")], T0 + 1000).map((x) => x.modelId)).toEqual(["a", "b"]);
+  });
+});
+
+describe("a model that goes silent", () => {
+  afterEach(clearRests);
+
+  const answer: LanguageModelV4StreamPart[] = [
+    { type: "stream-start", warnings: [] },
+    { type: "text-start", id: "t" },
+    { type: "text-delta", id: "t", delta: "hello" },
+    { type: "text-end", id: "t" },
+    { type: "finish", finishReason: { unified: "stop", raw: "stop" }, usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } } } as LanguageModelV4StreamPart,
+  ];
+  const replies = () => new MockLanguageModelV4({ modelId: "replies", doStream: async () => ({ stream: simulateReadableStream({ chunks: answer }) }) });
+  const read = async (stream: ReadableStream<LanguageModelV4StreamPart>) => {
+    const parts: LanguageModelV4StreamPart[] = [];
+    const reader = stream.getReader();
+    for (let r = await reader.read(); !r.done; r = await reader.read()) parts.push(r.value);
+    return parts;
+  };
+
+  it("is given up on after the first-event deadline, and the next model answers", async () => {
+    // Opens the stream, then sends nothing: the eval run 2 intent 4 failure, which held the request for 300 s.
+    const mute = new MockLanguageModelV4({ modelId: "mute", doStream: async () => ({ stream: new ReadableStream<LanguageModelV4StreamPart>() }) });
+    const tracker = { calls: [] as { model: string; inputTokens: number; outputTokens: number }[] };
+    const { stream } = await withFallback([mute, replies()], tracker, 50).doStream({ prompt: [] });
+    const parts = await read(stream);
+    expect(parts.some((p) => p.type === "text-delta" && p.delta === "hello")).toBe(true);
+    expect(tracker.calls.map((c) => c.model)).toEqual(["replies"]);
+    expect(awake([m("mute"), m("replies")]).map((x) => x.modelId)).toEqual(["replies"]); // rests like an overloaded model
+  });
+
+  it("also covers a request that never gets a response at all", async () => {
+    const hung = new MockLanguageModelV4({ modelId: "hung", doStream: () => new Promise(() => {}) });
+    const { stream } = await withFallback([hung, replies()], undefined, 50).doStream({ prompt: [] });
+    expect((await read(stream)).some((p) => p.type === "text-delta")).toBe(true);
   });
 });
