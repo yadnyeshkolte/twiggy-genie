@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   description: "Tell Genie what you feel like eating. It picks dishes that fit your diet and allergies, shows you the bill, and orders only when you say yes. Works in Claude, Cursor and any MCP client too.",
 };
 
-export const viewport: Viewport = { themeColor: "#7a1f4c" };
+// viewportFit "cover" exposes env(safe-area-inset-*) so bottom bars can clear the iPhone home indicator.
+export const viewport: Viewport = { themeColor: "#7a1f4c", viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

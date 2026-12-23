@@ -23,14 +23,14 @@ export default function Home() {
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-5">
         <Wordmark />
-        <nav className="ml-auto flex items-center gap-1 text-sm">
+        <nav className="ml-auto flex items-center gap-1 text-sm whitespace-nowrap">
           <Link href="#assistants" className="hidden rounded-md px-3 py-2 text-ink-soft hover:text-ink sm:block">
             Use with your AI
           </Link>
-          <Link href="/login" className="rounded-md px-3 py-2 text-ink-soft hover:text-ink">
+          <Link href="/login" className="rounded-md px-2.5 py-2 text-ink-soft hover:text-ink sm:px-3">
             Log in
           </Link>
-          <Link href="/signup" className="rounded-lg bg-kokum px-4 py-2 font-semibold text-white hover:bg-kokum-dark">
+          <Link href="/signup" className="rounded-lg bg-kokum px-3.5 py-2 font-semibold text-white hover:bg-kokum-dark sm:px-4">
             Sign up
           </Link>
         </nav>
@@ -140,7 +140,7 @@ export default function Home() {
 /** The hero's one piece of motion: a real Genie exchange replays once, ending with the stamp. */
 function Replay() {
   return (
-    <figure aria-label="Example: Genie finds a dish, prints the bill and waits for your yes" className="relative rounded-3xl bg-steel p-5 sm:p-7">
+    <figure aria-label="Example: Genie finds a dish, prints the bill and waits for your yes" className="relative mx-auto w-full max-w-xl rounded-3xl bg-steel p-5 sm:p-7 lg:max-w-none">
       <p className="play-rise ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-kokum px-4 py-2.5 text-white" style={{ animationDelay: "200ms" }}>
         Something spicy under ₹300 that arrives in 30 minutes
       </p>
@@ -156,11 +156,11 @@ function Replay() {
 
       <div className="bill play-print mt-6 px-5 pt-5 pb-6" style={{ animationDelay: "2700ms" }}>
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <p className="font-print text-xs text-ink-soft">Order preview</p>
             <p className="font-display text-xl text-kokum">Sweet Corner 85</p>
           </div>
-          <div className="play-thud" style={{ animationDelay: "3700ms" }}>
+          <div className="play-thud shrink-0" style={{ animationDelay: "3700ms" }}>
             <Stamp lines={["Vegetarian", "No peanut"]} />
           </div>
         </div>

@@ -14,7 +14,7 @@ export function Stamp({ lines, className = "" }: { lines: string[]; className?: 
     <div
       role="img"
       aria-label={`Checked for you: ${lines.join(", ")}`}
-      className={`stamp pointer-events-none inline-flex -rotate-9 select-none flex-col items-center rounded-md px-2.5 py-1 text-center leading-tight ${className}`}
+      className={`stamp pointer-events-none inline-flex shrink-0 -rotate-9 whitespace-nowrap select-none flex-col items-center rounded-md px-2.5 py-1 text-center leading-tight ${className}`}
     >
       <span className="font-print text-[10px] font-semibold uppercase tracking-[0.14em]">Checked for you</span>
       {lines.map((l) => (

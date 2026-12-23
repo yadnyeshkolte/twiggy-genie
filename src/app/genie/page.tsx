@@ -140,7 +140,7 @@ export default function GeniePage() {
             <div ref={endRef} />
           </div>
 
-          <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-page from-70% px-4 pt-4 pb-3">
+          <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-page from-70% px-4 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {/* Phones: the bill lives behind this bar instead of in a side column. */}
             {cart.cart && cart.cart.items.length > 0 && (
               <button
@@ -217,7 +217,7 @@ export default function GeniePage() {
 
       {billOpen && (
         <div className="fixed inset-0 z-40 flex items-end bg-ink/40 lg:hidden" onClick={() => setBillOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-label="Your bill" className="w-full rounded-t-3xl bg-page px-4 pt-3 pb-8" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Your bill" className="w-full rounded-t-3xl bg-page px-4 pt-3 pb-[max(2rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
             <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-steel-dark" aria-hidden />
             <CartPanel state={cart} stamp={stamp} />
             <button onClick={() => setBillOpen(false)} className="mt-6 w-full rounded-xl bg-white py-3 font-semibold">

@@ -15,8 +15,8 @@ const NAV = [
 
 export function Wordmark({ href = "/", compact = false }: { href?: string; compact?: boolean }) {
   return (
-    <Link href={href} className="flex items-center gap-2 font-display text-2xl leading-none text-kokum">
-      <GenieMark className="h-8 w-8" />
+    <Link href={href} className="flex shrink-0 items-center gap-2 font-display text-xl leading-none whitespace-nowrap text-kokum sm:text-2xl">
+      <GenieMark className="h-8 w-8 shrink-0" />
       <span className={compact ? "sr-only sm:not-sr-only" : ""}>
         Twiggy <span className="text-ink">Genie</span>
       </span>
@@ -35,7 +35,7 @@ export function AppHeader({ profile }: { profile: Profile | null }) {
     <header className="sticky top-0 z-30 border-b border-steel bg-white/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-x-4 px-4 py-2.5 sm:gap-x-8">
         <Wordmark href="/genie" compact />
-        <nav className="flex gap-0.5 text-sm" aria-label="Main">
+        <nav className="flex gap-0.5 text-sm whitespace-nowrap" aria-label="Main">
           {NAV.map((n) => {
             const here = path === n.href;
             return (
@@ -52,7 +52,7 @@ export function AppHeader({ profile }: { profile: Profile | null }) {
           })}
         </nav>
         {profile && (
-          <div className="ml-auto flex items-center gap-2 text-sm">
+          <div className="ml-auto flex items-center gap-2 text-sm whitespace-nowrap">
             <Link
               href="/profile"
               title="Your diet and allergies. Twiggy checks every dish against these."
@@ -60,7 +60,7 @@ export function AppHeader({ profile }: { profile: Profile | null }) {
             >
               <DietMark type={profile.diet === "nonveg" ? "nonveg" : profile.diet === "eggetarian" ? "egg" : "veg"} />
               <span className="font-medium">{profile.name.replace(/\s*\(demo\)$/, "")}</span>
-              <span className="text-ink-soft">
+              <span className="hidden text-ink-soft lg:inline">
                 {DIET_LABEL[profile.diet]}
                 {profile.allergens.length > 0 && `, no ${profile.allergens.map((a) => a.replace("_", " ")).join(", ")}`}
               </span>
