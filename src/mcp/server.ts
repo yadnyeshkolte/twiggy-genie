@@ -145,13 +145,13 @@ export function createTwiggyMcpServer(user: User): McpServer {
       description:
         "Validate the cart and get a confirmation_id (valid 10 minutes, for this exact cart). Show the preview to the user and get an explicit yes before calling place_order. " +
         "If requires_acknowledgement is true, ask the user again about the warnings. " +
-        "Pass items to put dishes in the cart and preview in one call instead of add_to_cart first.",
+        "Pass items (the whole order) to fill the cart and preview in one call instead of add_to_cart first.",
       inputSchema: {
         items: z
           .array(z.object({ dish_id: z.string().regex(/^[Dd]\d{4}$/), quantity: z.number().int().min(1).max(20).nullish().describe("Default 1") }))
           .max(10)
           .nullish()
-          .describe("Optional. Dishes to have in the cart before previewing, with exact quantities (same rules as add_to_cart; dishes already in the cart get this quantity, other lines stay)"),
+          .describe("Optional. The whole order, with exact quantities: it replaces what is in the cart, under the same rules as add_to_cart. List every dish the user wants."),
         spending_limit: z
           .number()
           .int()

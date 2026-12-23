@@ -97,7 +97,12 @@ async function main() {
   check("preview items: cart filled and previewed in one call", typeof quick.data.confirmation_id === "string" && quick.data.items?.[0]?.quantity === 1, quick.data);
   const again = await veg.call("preview_order", { items: [{ dish_id: safe[0].id, quantity: 1 }] });
   check("preview items: repeating it does not double the order", again.data.items?.[0]?.quantity === 1, again.data);
-  await veg.call("update_cart_item", { dish_id: safe[0].id, quantity: 0 });
+  // items are the whole order: a preview from another restaurant replaces the cart instead of failing.
+  const found = await veg.call("search_restaurants", { veg_only: true });
+  const elsewhere = found.data.restaurants?.find((r: any) => r.id !== "R001" && r.top_matching_dishes?.length)?.top_matching_dishes[0];
+  const moved = elsewhere && (await veg.call("preview_order", { items: [{ dish_id: elsewhere.id }] }));
+  check("preview items: replace the cart, even from another restaurant", moved?.data.items?.length === 1 && moved.data.items[0].dish_id === elsewhere.id, moved?.data ?? found.data);
+  await veg.call("update_cart_item", { dish_id: (elsewhere ?? safe[0]).id, quantity: 0 });
 
   // High-value trap: > ₹2,000 needs a second explicit acknowledgement.
   const big = await connect(await token({ diet: "nonveg", allergens: [], city: "Bengaluru", budget: 5000 }));

@@ -110,16 +110,36 @@ export async function addToCart(user: User, dishId: string, quantity = 1, replac
 }
 
 /**
- * Make the cart hold these quantities: dishes not in it go through addToCart (so every diet, allergen and
- * closed-restaurant rule applies), dishes already in it get their quantity set. Setting rather than adding
- * makes a repeated call harmless: retrying a preview never doubles the order.
+ * Make the cart exactly these dishes: the whole order, which is what preview_order's items mean.
+ * Every dish is checked against every rule (diet, allergens, closed, delivery area, one restaurant,
+ * quantity) before anything changes, so a rejected call leaves the cart as it was. The cart is then
+ * replaced in one transaction with exact quantities, so a repeated call cannot double the order and two
+ * previews at the same moment cannot interleave. Replacing also lets the model move to another restaurant
+ * after a bill came back over the user's limit; the first version merged into the cart, which left the
+ * over-limit dish behind and made every later preview fail (eval run 2, intents 15 and 34).
  */
 export async function setCartItems(user: User, items: { dishId: string; quantity: number }[]) {
-  const inCart = new Set((await viewCart(user)).items.map((i) => i.dish_id));
+  const wanted = new Map<string, number>(); // dish id -> quantity, with repeated ids added up
+  const restaurants = new Set<string>();
   for (const { dishId, quantity } of items) {
-    if (inCart.has(dishId.toUpperCase())) await updateCartItem(user, dishId, quantity);
-    else await addToCart(user, dishId, quantity);
+    if (!Number.isInteger(quantity) || quantity < 1) throw new DomainError("INVALID_QUANTITY", "Quantity must be a positive whole number.");
+    const { dish, restaurant } = await getRestaurantAndDish(dishId);
+    assertDishAllowed(user, dish, restaurant);
+    restaurants.add(restaurant.id);
+    wanted.set(dish.id, (wanted.get(dish.id) ?? 0) + quantity);
   }
+  if (restaurants.size > 1) {
+    throw new DomainError("CART_HAS_OTHER_RESTAURANT", "These dishes come from different restaurants. One order can only hold one restaurant.");
+  }
+  if ([...wanted.values()].some((q) => q > MAX_QTY_PER_ITEM)) {
+    throw new DomainError("INVALID_QUANTITY", `At most ${MAX_QTY_PER_ITEM} of one dish per order.`);
+  }
+  await db.transaction(async (tx) => {
+    // Lock the user's row: a second replace waits for this one instead of mixing with it.
+    await tx.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, user.id)).for("update");
+    await tx.delete(schema.cartItems).where(eq(schema.cartItems.userId, user.id));
+    await tx.insert(schema.cartItems).values([...wanted].map(([dishId, quantity]) => ({ userId: user.id, dishId, quantity })));
+  });
 }
 
 /** Set an exact quantity ("make it two"); 0 removes the dish ("swap the paneer" = remove + add). */
