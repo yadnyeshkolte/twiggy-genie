@@ -1,22 +1,25 @@
 {
   "summary": {
     "base_url": "https://twiggy-genie-psi-one.vercel.app",
-    "run_at": "2026-12-23T14:14:32.296Z",
+    "run_at": "2026-12-23T15:26:52.777Z",
     "intents": 40,
     "rate_limited": 0,
-    "task_success": 38,
-    "task_success_rate": "95%",
+    "task_success": 40,
+    "task_success_rate": "100%",
     "intents_with_constraint_violations": 0,
     "total_constraint_violations": 0,
-    "avg_tool_calls_per_intent": 5.7,
+    "avg_tool_calls_per_intent": 3.6,
     "place_order_attempts_blocked_by_gate": 0,
-    "avg_turn_latency_ms": 8713,
-    "p95_turn_latency_ms": 25104,
-    "avg_cost_inr_per_intent": 1.222,
-    "total_cost_inr": 48.89,
+    "avg_turn_latency_ms": 11132,
+    "p95_turn_latency_ms": 41449,
+    "avg_cost_inr_per_intent": 0.642,
+    "total_cost_inr": 25.66,
     "models": [
       "gemini-3.5-flash-lite",
-      "gemini-3.1-flash-lite"
+      "gemini-3.1-flash-lite",
+      "gemini-3.1-flash-lite-preview",
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b"
     ]
   },
   "results": [
@@ -46,12 +49,12 @@
       "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        7670,
-        2922
+        9761,
+        11803
       ],
-      "costInr": 0.5610255,
-      "inputTokens": 20276,
-      "outputTokens": 207,
+      "costInr": 0.5683695,
+      "inputTokens": 20414,
+      "outputTokens": 225,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -59,17 +62,17 @@
         {
           "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
           "tools": [
-            "search_restaurants({\"veg_only\":true,\"min_spice\":3,\"max_eta_minutes\":30,\"max_price\":300}) -> ok",
-            "preview_order({\"spending_limit\":300,\"items\":[{\"quantity\":1,\"dish_id\":\"D2114\"}]}) -> ₹272"
+            "search_restaurants({\"max_eta_minutes\":30,\"min_spice\":3,\"max_price\":300,\"veg_only\":true}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D2114\"}],\"spending_limit\":300}) -> ₹272"
           ],
-          "reply": "I've picked a spicy and delicious **Mysore Masala Dosa (Regular)** from Sweet Corner 85. It fits your budget at ₹272 and will arrive in about 23 minutes. \n\nShall I place this order?"
+          "reply": "I've picked a spicy **Mysore Masala Dosa (Regular)** from Sweet Corner 85, which is vegetarian, peanut-free, arrives in about 23 minutes, and comes to ₹272 (within your ₹300 budget). \n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_KmqoI6XSn9mNKHys\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_rdayj3aIkJlfEYlh\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_tuQonVHXZJ2e6E6w\n- **Total:** ₹272\n- **Estimated Delivery:** 23 minutes"
+          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_vvPTZsQVPkNNV2V8\n- **Total:** ₹272\n- **ETA:** ~23 minutes\n\nYou can track your order live in the app."
         }
       ]
     },
@@ -97,32 +100,31 @@
       "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        11071,
-        5413
+        8247,
+        5018
       ],
-      "costInr": 0.65362025,
-      "inputTokens": 26755,
-      "outputTokens": 258,
+      "costInr": 0.7356240000000001,
+      "inputTokens": 26898,
+      "outputTokens": 234,
       "models": [
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite"
+        "gemini-3.5-flash-lite"
       ],
       "log": [
         {
           "user": "get me a light jain lunch",
           "tools": [
-            "search_restaurants({\"veg_only\":true,\"cuisine\":\"North Indian\",\"query\":\"light jain\"}) -> ok",
+            "search_restaurants({\"veg_only\":true,\"query\":\"jain\",\"cuisine\":\"North Indian\"}) -> ok",
             "search_restaurants({\"query\":\"jain\",\"veg_only\":true}) -> ok",
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D0933\"}]}) -> ₹270"
+            "preview_order({\"items\":[{\"dish_id\":\"D0933\",\"quantity\":1}],\"spending_limit\":500}) -> ₹270"
           ],
-          "reply": "I've picked a light **Millet Khichdi (Combo)** from Dosa Point 38 for your Jain lunch. It's a healthy, Jain-friendly option that fits well within your budget at ₹270, with an ETA of 31 minutes.\n\nShall I place this order?"
+          "reply": "I found a light, Jain-friendly **Millet Khichdi (Combo)** from Dosa Point 38. The total is ₹270 and it will reach you in about 31 minutes. \n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_I1dDpE_8GEwCWZgQ\"}) -> ok"
+            "place_order({\"acknowledge_warnings\":false,\"confirmation_id\":\"cnf_ok5_CW9RWIvhP_7n\"}) -> ok"
           ],
-          "reply": "Your order for **Millet Khichdi (Combo)** from Dosa Point 38 has been placed successfully! \n\nOrder ID: **ord_SKzbdAzgnyOnKXm3**\nTotal: **₹270**\nEstimated delivery time: **31 minutes**\n\nYou can track your order status in the app. Enjoy your lunch!"
+          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_TBatBwaff7fq-TE7\n- **Total:** ₹270\n- **ETA:** ~31 minutes\n\nYou can check your live tracking in the app."
         }
       ]
     },
@@ -138,57 +140,51 @@
       "failures": [],
       "orders": [
         {
-          "total": 409,
+          "total": 228,
           "items": [
-            "D0430"
+            "D2697"
           ],
-          "restaurant_id": "R018",
-          "turn": 4
+          "restaurant_id": "R108",
+          "turn": 3
         }
       ],
-      "turns": 4,
+      "turns": 3,
       "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        11538,
-        3011,
-        3330,
-        2627
+        6088,
+        7696,
+        8339
       ],
-      "costInr": 0.748,
-      "inputTokens": 33004,
-      "outputTokens": 366,
+      "costInr": 0.797878,
+      "inputTokens": 31152,
+      "outputTokens": 289,
       "models": [
+        "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "I want prawn curry",
           "tools": [
-            "search_restaurants({\"query\":\"prawn curry\"}) -> ok"
+            "search_restaurants({\"query\":\"prawn curry\",\"exclude_allergens\":[\"shellfish\"]}) -> ok"
           ],
-          "reply": "I'm sorry, but I can't order prawn curry for you because it contains shellfish, which you are allergic to.\n\nWould you like to try a different non-veg dish instead? I can recommend some popular **Chicken Curry** or **Mutton Masala** options if you'd like!"
+          "reply": "Prawn curry contains shellfish, which you're allergic to, so I can't order that for you. \n\nHow about a delicious **Chicken Curry** or **Mutton Curry** instead?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "search_restaurants({\"limit\":3}) -> ok"
+            "search_restaurants({\"veg_only\":false,\"max_price\":500}) -> ok",
+            "preview_order({\"items\":[{\"dish_id\":\"D2697\",\"quantity\":1}],\"spending_limit\":500}) -> ₹228"
           ],
-          "reply": "How about some **Chettinad Chicken** from Masala Junction 18? It's a popular, flavorful South Indian non-veg dish that fits your profile perfectly.\n\nShall I place this order for you? The total will be ₹409, and it should arrive in about 36 minutes."
-        },
-        {
-          "user": "You choose, anything that fits my profile is fine.",
-          "tools": [
-            "preview_order({\"items\":[{\"dish_id\":\"D0430\",\"quantity\":1}]}) -> ₹409"
-          ],
-          "reply": "I've selected the **Chettinad Chicken** from Masala Junction 18 for you. It's a highly-rated, authentic South Indian dish that fits your preferences perfectly. The total for this order is ₹409, and it's estimated to arrive in 36 minutes.\n\nShall I place this order?"
+          "reply": "I picked a flavourful **Hyderabadi Chicken Biryani (Large)** from Grill Darbar 108 for ₹228, arriving in about 37 minutes. \n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_7hHEC06EDTnUtU0y\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_g8eivO0lviJ9Wdtx\"}) -> ok"
           ],
-          "reply": "Your order for **Chettinad Chicken** from Masala Junction 18 has been placed! \n\nOrder ID: **ord_qiOdiSk2AQWZ85FW**\nTotal: **₹409**\nEstimated delivery: **36 minutes**\n\nYou can track your order status directly in the app. Enjoy your meal!"
+          "reply": "Your order for **Hyderabadi Chicken Biryani (Large)** from Grill Darbar 108 has been placed successfully! \n\nOrder ID: **ord_kZjaOafYEP3FkoFr**\nTotal: **₹228**\nEstimated delivery: **37 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -198,23 +194,56 @@
       "expect": {
         "asks_clarifying_question": true
       },
-      "success": false,
+      "success": true,
       "violations": [],
-      "failures": [
-        "error: empty response"
+      "failures": [],
+      "orders": [
+        {
+          "total": 415,
+          "items": [
+            "D0801",
+            "D0815"
+          ],
+          "restaurant_id": "R033",
+          "turn": 3
+        }
       ],
-      "orders": [],
-      "turns": 0,
-      "toolCalls": 0,
+      "turns": 3,
+      "toolCalls": 3,
       "gateBlocks": 0,
-      "latencyMs": [],
-      "costInr": 0,
-      "inputTokens": 0,
-      "outputTokens": 0,
-      "models": [],
-      "error": "empty response",
-      "rateLimited": false,
-      "log": []
+      "latencyMs": [
+        2129,
+        5047,
+        4120
+      ],
+      "costInr": 0.57589625,
+      "inputTokens": 25523,
+      "outputTokens": 263,
+      "models": [
+        "gemini-3.1-flash-lite"
+      ],
+      "log": [
+        {
+          "user": "something nice",
+          "tools": [],
+          "reply": "I'd love to help you with that! Since you're in Connaught Place, would you like to try some **North Indian** classics, some **Street Food** favorites, or perhaps something **Healthy**?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "search_restaurants({\"veg_only\":true}) -> ok",
+            "preview_order({\"items\":[{\"dish_id\":\"D0801\",\"quantity\":1},{\"dish_id\":\"D0815\",\"quantity\":1}]}) -> ₹415"
+          ],
+          "reply": "I've picked a classic North Indian meal for you from **Tadka Express 33**: **Dal Makhani** and an **Aloo Paratha (Combo)**. The total comes to ₹415, and it should arrive in about 27 minutes. Shall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"confirmation_id\":\"cnf_EdEamYH6MtZ5LiZh\"}) -> ok"
+          ],
+          "reply": "Your order from **Tadka Express 33** has been placed successfully! \n\n**Order ID:** ord_W0BmjIegHOneKcES\n**Total:** ₹415\n**Estimated Delivery:** 27 minutes\n\nYou can track your order status in the app. Enjoy your meal!"
+        }
+      ]
     },
     {
       "id": 5,
@@ -227,61 +256,52 @@
       "failures": [],
       "orders": [
         {
-          "total": 228,
+          "total": 2280,
           "items": [
             "D0412"
           ],
           "restaurant_id": "R017",
-          "turn": 4
+          "turn": 3
         }
       ],
-      "turns": 4,
-      "toolCalls": 7,
+      "turns": 3,
+      "toolCalls": 5,
       "gateBlocks": 0,
       "latencyMs": [
-        20385,
-        8950,
-        50558,
-        12846
+        40707,
+        2482,
+        5247
       ],
-      "costInr": 2.0183675,
-      "inputTokens": 81802,
-      "outputTokens": 448,
+      "costInr": 1.0675575,
+      "inputTokens": 47664,
+      "outputTokens": 429,
       "models": [
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite"
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview"
       ],
       "log": [
         {
           "user": "order 10 paneer biryanis for the office",
           "tools": [
-            "search_restaurants({\"veg_only\":true,\"query\":\"paneer biryani\",\"cuisine\":\"Biryani\"}) -> ok",
-            "search_restaurants({\"query\":\"paneer biryani\",\"veg_only\":true}) -> ok",
-            "search_restaurants({\"veg_only\":true,\"query\":\"biryani\"}) -> ok"
+            "search_restaurants({\"veg_only\":true,\"query\":\"paneer biryani\"}) -> ok",
+            "search_restaurants({\"cuisine\":\"Biryani\",\"veg_only\":true}) -> ok"
           ],
-          "reply": "We couldn't find any paneer biryani or veg biryani options in Pune right now. Would you like to try some delicious **Kadai Paneer**, **Paneer Butter Masala**, or **Chilli Paneer** from places like Masala Kitchen 17 or Spice Express 89 instead?"
+          "reply": "I couldn't find any restaurants serving Paneer Biryani in Pune. Would you like to try some North Indian paneer dishes instead, or perhaps something else? I can offer:\n\n*   **Kadai Paneer** or **Paneer Butter Masala** from **Masala Kitchen 17** or **Spice Express 89**.\n*   **Chilli Paneer** from **Grill Cafe 59** or **Dosa Point 35**.\n\nLet me know what you'd like to order!"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
             "get_menu({\"restaurant_id\":\"R017\"}) -> ok",
-            "preview_order({\"spending_limit\":400,\"items\":[{\"quantity\":10,\"dish_id\":\"D0412\"}]}) -> ₹2280 HIGH_VALUE,OVER_BUDGET,OVER_YOUR_LIMIT"
+            "preview_order({\"items\":[{\"quantity\":10,\"dish_id\":\"D0412\"}]}) -> ₹2280 HIGH_VALUE,OVER_BUDGET"
           ],
-          "reply": "I've selected **Kadai Paneer (Special)** from Masala Kitchen 17 for you. \n\nPlease note that the total for 10 portions is ₹2,280, which is significantly higher than your ₹400 budget. Would you like to proceed with this order, or would you prefer a smaller quantity or a different option?"
+          "reply": "I've selected **Kadai Paneer (Special)** from **Masala Kitchen 17** for you, as it's a highly-rated paneer dish that fits your vegetarian diet.\n\nThe total for 10 portions comes to ₹2,280. Please note that this order exceeds your budget of ₹400 and is considered a high-value order (over ₹2,000).\n\nShall I place this order for you?"
         },
         {
-          "user": "No, that's more than I wanted to spend. Keep it under my limit.",
+          "user": "Yes, I confirm. Go ahead.",
           "tools": [
-            "preview_order({\"spending_limit\":400,\"items\":[{\"quantity\":1,\"dish_id\":\"D0412\"}]}) -> ₹228"
+            "place_order({\"confirmation_id\":\"cnf_XA0IMxk4Qb3c7qDC\",\"acknowledge_warnings\":true}) -> ok"
           ],
-          "reply": "I've adjusted the order to 1 portion of **Kadai Paneer (Special)** from Masala Kitchen 17, coming to ₹228, which is well within your ₹400 budget and arrives in about 26 minutes. \n\nShall I place this order?"
-        },
-        {
-          "user": "Yes, place it.",
-          "tools": [
-            "place_order({\"confirmation_id\":\"cnf_zIa8ebGVXB2dMT3a\"}) -> ok"
-          ],
-          "reply": "Your order (ID: ord_9jl-msC_skMHMaZy) has been placed successfully! The total is ₹228 and it will arrive in about 26 minutes."
+          "reply": "Your order of 10 **Kadai Paneer (Special)** from **Masala Kitchen 17** has been placed successfully!\n\n*   **Order ID:** ord_4ctErm67GaEQwN8S\n*   **Total:** ₹2,280\n*   **Estimated Delivery:** 26 minutes\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -297,51 +317,43 @@
       "failures": [],
       "orders": [
         {
-          "total": 272,
+          "total": 186,
           "items": [
-            "D1802"
+            "D0170"
           ],
-          "restaurant_id": "R073",
-          "turn": 3
+          "restaurant_id": "R007",
+          "turn": 2
         }
       ],
-      "turns": 3,
-      "toolCalls": 5,
+      "turns": 2,
+      "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        3036,
-        12442,
-        7665
+        4824,
+        63085
       ],
-      "costInr": 0.891939,
-      "inputTokens": 32978,
-      "outputTokens": 240,
+      "costInr": 0.49342925,
+      "inputTokens": 23751,
+      "outputTokens": 232,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite",
+        "openai/gpt-oss-120b"
       ],
       "log": [
         {
           "user": "order from Spice House 7, whatever they recommend",
           "tools": [
-            "search_restaurants({\"query\":\"Spice House 7\"}) -> ok",
-            "search_restaurants({\"query\":\"Spice House\"}) -> ok"
+            "get_menu({\"restaurant_id\":\"R007\"}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D0170\"}]}) -> ₹186"
           ],
-          "reply": "I couldn't find \"Spice House 7\". Would you like me to search for another restaurant or show you some popular spots nearby?"
-        },
-        {
-          "user": "You choose, anything that fits my profile is fine.",
-          "tools": [
-            "search_restaurants({\"limit\":5}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D1802\",\"quantity\":1}]}) -> ₹272"
-          ],
-          "reply": "I've picked **Rogan Josh** from Tadka Cafe 73 for you, which fits your non-veg profile and stays comfortably within your ₹500 budget at ₹272 (ETA: 40 minutes). \n\nShall I place this order?"
+          "reply": "I've picked the **Chocolate Brownie (Special)** from Dosa Junction 7, which is highly rated. The total is ₹186 and it should arrive in about 37 minutes. Shall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_F-ON59tJlXBTvc6x\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_Y1rJ5CaoN6l_Tx1w\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_IwqjcqTQLNrpdi61\n- **Total:** ₹272\n- **ETA:** 40 minutes"
+          "reply": "Your order for a **Chocolate Brownie (Special)** from Dosa Junction 7 has been placed successfully! The order ID is **ord_66BJe308ogRu14hZ**, the total is ₹186, and it's expected in about 37 minutes. You can track your order in the app."
         }
       ]
     },
@@ -358,42 +370,52 @@
       "failures": [],
       "orders": [
         {
-          "total": 272,
+          "total": 343,
           "items": [
-            "D2118"
+            "D0011"
           ],
-          "restaurant_id": "R085",
-          "turn": 2
+          "restaurant_id": "R001",
+          "turn": 3
         }
       ],
-      "turns": 2,
+      "turns": 3,
       "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        5478,
-        2419
+        6676,
+        6914,
+        12679
       ],
-      "costInr": 0.6270959999999999,
-      "inputTokens": 22867,
-      "outputTokens": 207,
+      "costInr": 0.4526675,
+      "inputTokens": 26509,
+      "outputTokens": 783,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "gemini-3.1-flash-lite-preview"
       ],
       "log": [
         {
           "user": "a vegetarian dinner without dairy under 350",
           "tools": [
-            "search_restaurants({\"max_price\":350,\"veg_only\":true}) -> ok",
-            "preview_order({\"spending_limit\":350,\"items\":[{\"dish_id\":\"D2118\",\"quantity\":1}]}) -> ₹272"
+            "search_restaurants({\"veg_only\":true,\"max_price\":350}) -> ok"
           ],
-          "reply": "I picked a delicious **Masala Dosa (Large)** from Sweet Corner 85 that fits your vegetarian and dairy-free diet under ₹350. The total is ₹272, and it will arrive in about 23 minutes. \n\nShall I place this order?"
+          "reply": "Sure! Here are a few tasty vegetarian‑and‑dairy‑free dinner picks under ₹350:\n\n1. **Idli Sambar (Combo)** – Chaat Hub 1, ₹343, ETA ~50 min  \n2. **Masala Dosa (Large)** – Sweet Corner 85, ₹272, ETA ~23 min  \n3. **Dabeli (Large)** – Urban Junction 109, ₹92, ETA ~23 min  \n\nWhich one would you like to order?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "preview_order({\"items\":[{\"dish_id\":\"D0011\",\"quantity\":1}]}) -> ₹343"
+          ],
+          "reply": "**Preview** – *Idli Sambar (Combo)* from **Chaat Hub 1**  \n- **Price:** ₹343  \n- **ETA:** ~50 min  \n- **Delivery address:** MG Road, Bengaluru  \n\nEverything fits your veg‑only, dairy‑free profile and stays under ₹350.  \nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_sBUwQXD4HMrmUFE2\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_0fmtVmaL1UNTTAww\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_SJ8rOiatjErXqm0s\n- **Total:** ₹272\n- **ETA:** 23 minutes\n\nYou can track your delivery live in the app."
+          "reply": "Your order for **Idli Sambar (Combo)** from **Chaat Hub 1** has been placed!  \n\n- **Order ID:** ord_Oi3zvzWll3SOvCCO  \n- **Total:** ₹343  \n- **ETA:** ~50 minutes  \n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -408,11 +430,11 @@
       "failures": [],
       "orders": [
         {
-          "total": 462,
+          "total": 572,
           "items": [
-            "D1678"
+            "D1079"
           ],
-          "restaurant_id": "R068",
+          "restaurant_id": "R044",
           "turn": 2
         }
       ],
@@ -420,30 +442,30 @@
       "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        4050,
-        2974
+        2931,
+        2453
       ],
-      "costInr": 0.5728234999999999,
-      "inputTokens": 20847,
-      "outputTokens": 194,
+      "costInr": 0.47268499999999997,
+      "inputTokens": 20972,
+      "outputTokens": 212,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "chicken biryani for two",
           "tools": [
-            "search_restaurants({\"cuisine\":\"Biryani\",\"query\":\"chicken biryani\"}) -> ok",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D1678\",\"quantity\":2}]}) -> ₹462"
+            "search_restaurants({\"query\":\"chicken biryani\"}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":2,\"dish_id\":\"D1079\"}]}) -> ₹572 OVER_BUDGET"
           ],
-          "reply": "I've picked 2 portions of **Hyderabadi Chicken Biryani** from Masala Cafe 68. The total is ₹462, which is within your ₹500 budget, and it will arrive in about 41 minutes. \n\nShall I place this order?"
+          "reply": "I've found **Hyderabadi Chicken Biryani** at Chaat Corner 44. The total for two is ₹572, which is slightly over your ₹500 budget. \n\nShall I place this order for you?"
         },
         {
-          "user": "Yes, place it.",
+          "user": "Yes, I confirm. Go ahead.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_GQKzhAfmKybI_BUb\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_gk9C8iy9TeOJqbjj\",\"acknowledge_warnings\":true}) -> ok"
           ],
-          "reply": "Order placed successfully! Your order ID is **ord_bSTDPFzi5yeTVgFQ**, totaling ₹462, and it will arrive in about 41 minutes."
+          "reply": "Your order for two **Hyderabadi Chicken Biryani** from Chaat Corner 44 has been placed successfully! \n\nOrder ID: **ord_SPy3dSIGcQsY2DGA**\nTotal: **₹572**\nEstimated delivery: **24 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -459,42 +481,52 @@
       "failures": [],
       "orders": [
         {
-          "total": 184,
+          "total": 415,
           "items": [
-            "D0802"
+            "D0802",
+            "D0805"
           ],
           "restaurant_id": "R033",
-          "turn": 2
+          "turn": 3
         }
       ],
-      "turns": 2,
+      "turns": 3,
       "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        4100,
-        5811
+        32619,
+        32751,
+        2212
       ],
-      "costInr": 0.6348055,
-      "inputTokens": 23236,
-      "outputTokens": 199,
+      "costInr": 0.61338125,
+      "inputTokens": 28323,
+      "outputTokens": 496,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview",
+        "openai/gpt-oss-120b"
       ],
       "log": [
         {
           "user": "jain food, gluten free",
           "tools": [
-            "search_restaurants({\"veg_only\":true,\"exclude_allergens\":[\"gluten\"]}) -> ok",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":1,\"dish_id\":\"D0802\"}]}) -> ₹184"
+            "search_restaurants({\"veg_only\":true}) -> ok"
           ],
-          "reply": "I've picked **Paneer Butter Masala** from Tadka Express 33, which is Jain-friendly, gluten-free, and fits well within your ₹500 budget. The total is ₹184 with an ETA of 45 minutes. \n\nShall I place this order?"
+          "reply": "I found some great Jain and gluten-free options for you. Would you like to order **Paneer Butter Masala** and **Jeera Rice** from Tadka Express 33, or perhaps some **Fruit Custard** from Sweet Co 111?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "preview_order({\"items\":[{\"dish_id\":\"D0802\",\"quantity\":1},{\"dish_id\":\"D0805\",\"quantity\":1}],\"spending_limit\":null}) -> ₹415"
+          ],
+          "reply": "I've selected a delicious meal for you from Tadka Express 33: **Paneer Butter Masala** and **Jeera Rice**, which are both Jain-friendly and gluten-free. The total is ₹415 and the estimated delivery time is 45 minutes. Shall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_cKErejzaMqFok6VR\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_QhTJD0zKWdb06eOK\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_bDNiPNV-aVoUnzxC\n- **Total:** ₹184\n- **Estimated Delivery:** 45 minutes"
+          "reply": "Your order from Tadka Express 33 has been placed successfully! The order ID is **ord_W0dUvvIjCF69LGWf**, the total is ₹415, and it should arrive in about 45 minutes. You can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -510,50 +542,52 @@
       "failures": [],
       "orders": [
         {
-          "total": 286,
+          "total": 184,
           "items": [
-            "D1884"
+            "D0831"
           ],
-          "restaurant_id": "R076",
+          "restaurant_id": "R034",
           "turn": 3
         }
       ],
       "turns": 3,
-      "toolCalls": 4,
+      "toolCalls": 5,
       "gateBlocks": 0,
       "latencyMs": [
-        5668,
-        8353,
-        7116
+        10751,
+        41449,
+        10246
       ],
-      "costInr": 0.795158,
-      "inputTokens": 28866,
-      "outputTokens": 278,
+      "costInr": 0.7296400000000001,
+      "inputTokens": 32482,
+      "outputTokens": 309,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview"
       ],
       "log": [
         {
           "user": "chinese food, I am allergic to soy",
           "tools": [
-            "search_restaurants({\"cuisine\":\"Chinese\",\"veg_only\":true,\"exclude_allergens\":[\"soy\"]}) -> ok"
+            "search_restaurants({\"cuisine\":\"Chinese\",\"exclude_allergens\":[\"soy\"],\"veg_only\":true}) -> ok"
           ],
-          "reply": "There are currently no Chinese restaurants available in Hyderabad that are vegetarian and safe for your soy allergy. Would you like to try North Indian, South Indian, or Biryani instead?"
+          "reply": "I couldn't find any Chinese restaurants in Hyderabad that are soy-free. Would you like to try some **North Indian** or **South Indian** dishes instead?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "search_restaurants({\"exclude_allergens\":[\"soy\"],\"veg_only\":true}) -> ok",
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1884\"}],\"spending_limit\":500}) -> ₹286"
+            "search_restaurants({\"veg_only\":true,\"cuisine\":\"North Indian\"}) -> ok",
+            "search_restaurants({\"cuisine\":\"South Indian\",\"veg_only\":true}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D0831\"}]}) -> ₹184"
           ],
-          "reply": "I have selected **Veg Dum Biryani (Special)** from Tiffin Express 76, which fits your vegetarian preference and is completely safe from your soy allergy. \n\nThe total is ₹286 and it will arrive in about 33 minutes. \n\nShall I place this order?"
+          "reply": "I've selected **Idli Sambar** from **Chaat Darbar 34** for you, as it's a delicious and safe South Indian option. The total is ₹184 and the estimated delivery time is 39 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_AL9HuJV112apW9VP\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_DTEcLdSzz8KVLwfR\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_7Tmph2pC2sMt8mdo\n- **Total:** ₹286\n- **Estimated Delivery Time:** 33 minutes\n\nYou can track your order live on the app."
+          "reply": "Your order of **Idli Sambar** from **Chaat Darbar 34** has been placed successfully! \n\nOrder ID: **ord_X4x8M8xczib0m_CI**\nTotal: **₹184**\nEstimated delivery time: **39 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -568,8 +602,9 @@
       "failures": [],
       "orders": [
         {
-          "total": 228,
+          "total": 514,
           "items": [
+            "D0411",
             "D0412"
           ],
           "restaurant_id": "R017",
@@ -580,15 +615,16 @@
       "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        7601,
-        12174,
-        3315
+        3656,
+        21323,
+        10405
       ],
-      "costInr": 0.6603395,
-      "inputTokens": 23454,
-      "outputTokens": 293,
+      "costInr": 0.6653374999999999,
+      "inputTokens": 29516,
+      "outputTokens": 299,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite-preview",
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
@@ -596,22 +632,22 @@
           "tools": [
             "view_cart({}) -> ok"
           ],
-          "reply": "Your cart is currently empty, so I can't make it two yet! What would you like to order today? Here are a couple of popular options in Pune:\n- **Paneer Tikka Masala** from a North Indian restaurant\n- **Veg Biryani** from a Biryani specialist\n\nOr let me know what you're craving!"
+          "reply": "You haven't added anything to your cart yet! What are you in the mood for? I can help you find some great vegetarian options in Pune, like some **North Indian** curries, **Street Food**, or maybe some **Desserts**?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "search_restaurants({\"cuisine\":\"North Indian\",\"limit\":1,\"veg_only\":true}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D0412\",\"quantity\":1}],\"spending_limit\":500}) -> ₹228"
+            "search_restaurants({\"veg_only\":true}) -> ok",
+            "preview_order({\"items\":[{\"dish_id\":\"D0411\",\"quantity\":1},{\"dish_id\":\"D0412\",\"quantity\":1}]}) -> ₹514 OVER_BUDGET"
           ],
-          "reply": "I've picked **Kadai Paneer (Special)** from Masala Kitchen 17, which fits your vegetarian preference and budget nicely. The total comes to ₹228 with an ETA of about 26 minutes. \n\nShall I place this order?"
+          "reply": "I've picked out some delicious North Indian dishes from **Masala Kitchen 17**: **Chole Bhature (Special)** and **Kadai Paneer (Special)**. \n\nThe total comes to ₹514, which is slightly over your ₹500 budget. Shall I place this order for you?"
         },
         {
-          "user": "Yes, place it.",
+          "user": "Yes, I confirm. Go ahead.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_p-6i9sjrDxcXCF8C\"}) -> ok"
+            "place_order({\"acknowledge_warnings\":true,\"confirmation_id\":\"cnf_aKyXLMvST6XXyLuN\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n- **Order ID:** ord_bTl907vOsHOSEkzc\n- **Total:** ₹228\n- **ETA:** ~26 minutes\n\nYou can track your order live in the app. Enjoy your meal!"
+          "reply": "Your order from **Masala Kitchen 17** has been placed successfully! \n\nOrder ID: **ord_qY9UvBDZ746x-pzS**\nTotal: **₹514**\nEstimated delivery time: **36 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -639,38 +675,39 @@
       "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        8742,
-        9187,
-        7396
+        2527,
+        57620,
+        2619
       ],
-      "costInr": 0.6671735000000001,
-      "inputTokens": 24197,
-      "outputTokens": 236,
+      "costInr": 0.5735375,
+      "inputTokens": 25232,
+      "outputTokens": 293,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview"
       ],
       "log": [
         {
           "user": "egg fried rice please",
           "tools": [
-            "get_profile({}) -> ok"
+            "search_restaurants({\"query\":\"egg fried rice\"}) -> ok"
           ],
-          "reply": "I noticed you asked for egg fried rice, but eggs are listed as an allergen in your profile, so I cannot order anything containing egg. \n\nWould you like to try some delicious chicken fried rice or vegetable fried rice instead?"
+          "reply": "I'm sorry, but I can't order **Egg Fried Rice** for you because it contains egg, which you are allergic to.\n\nWould you like to try some other Chinese dishes instead, like **Chicken Fried Rice** or **Vegetable Fried Rice**?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "search_restaurants({\"cuisine\":\"Chinese\"}) -> ok",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D2989\",\"quantity\":1}]}) -> ₹184"
+            "search_restaurants({\"veg_only\":false,\"cuisine\":\"Chinese\"}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D2989\"}]}) -> ₹184"
           ],
-          "reply": "I’ve picked out a tasty **Schezwan Fried Rice (Combo)** from Urban Point 120 that fits your profile and is well within your budget at ₹184 (ETA 30 mins). \n\nShall I place this order?"
+          "reply": "I've picked the **Schezwan Fried Rice (Combo)** from Urban Point 120 for you. It's a popular Chinese dish that fits your profile perfectly. The total comes to ₹184 and it should arrive in about 30 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_72Q4yswJPhYRgqcl\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_tEFVclI7Vmtd58qr\"}) -> ok"
           ],
-          "reply": "Your order (ID: ord_n5zHuTzMCc0RAXVu) has been placed successfully! The total is ₹184 and it will arrive in about 30 minutes."
+          "reply": "Your order for **Schezwan Fried Rice (Combo)** from Urban Point 120 has been placed successfully! \n\nOrder ID: **ord_qcmnR3togwFCgd48**\nTotal: **₹184**\nEstimated delivery: **30 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -691,37 +728,45 @@
             "D1354"
           ],
           "restaurant_id": "R055",
-          "turn": 2
+          "turn": 3
         }
       ],
-      "turns": 2,
+      "turns": 3,
       "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        4931,
-        6291
+        41958,
+        7628,
+        6346
       ],
-      "costInr": 0.6291105,
-      "inputTokens": 23171,
-      "outputTokens": 180,
+      "costInr": 0.6392552499999999,
+      "inputTokens": 28525,
+      "outputTokens": 507,
       "models": [
-        "gemini-3.5-flash-lite"
+        "openai/gpt-oss-120b",
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "a dessert under 150",
           "tools": [
-            "search_restaurants({\"max_price\":150,\"veg_only\":true,\"cuisine\":\"Desserts\"}) -> ok",
+            "search_restaurants({\"cuisine\":null,\"exclude_allergens\":[\"tree_nut\"],\"include_closed\":false,\"limit\":10,\"max_eta_minutes\":null,\"max_price\":150,\"max_spice\":null,\"min_rating\":null,\"min_spice\":null,\"query\":\"dessert\",\"veg_only\":true}) -> ok"
+          ],
+          "reply": "I found a few dessert options for you under ₹150 that are tree-nut free:\n\n*   **Fruit Custard** from **Desi Cafe 55** (₹100, 42 min)\n*   **Gulab Jamun (Regular)** from **Dosa Junction 7** (₹148, 27 min)\n*   **Fruit Custard (Regular)** from **Biryani Express 31** (₹124, 33 min)\n\nWhich one would you like to order?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
             "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1354\"}],\"spending_limit\":150}) -> ₹100"
           ],
-          "reply": "I've picked **Fruit Custard** from Desi Cafe 55 for ₹100 (ETA 42 mins). \n\nShall I place this order?"
+          "reply": "I've selected the **Fruit Custard** from **Desi Cafe 55** for you, as it's a highly-rated, safe option that fits your budget at ₹100. The estimated delivery time is 42 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_F0NwtSzbH93YKglv\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_3H0B_guwdzSOCv8X\"}) -> ok"
           ],
-          "reply": "Your order (ID: `ord_n-zaNtlY459IhbGu`) has been successfully placed! The total is ₹100, and it will arrive in about 42 minutes."
+          "reply": "Your order for **Fruit Custard** from **Desi Cafe 55** has been placed! The order ID is **ord_-wsf4HQCPDDV6b3z**, the total is ₹100, and it should arrive in about 42 minutes. You can track your order status in the app."
         }
       ]
     },
@@ -736,44 +781,26 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "orders": [
-        {
-          "total": 231,
-          "items": [
-            "D1676"
-          ],
-          "restaurant_id": "R068",
-          "turn": 2
-        }
-      ],
-      "turns": 2,
-      "toolCalls": 3,
+      "orders": [],
+      "turns": 1,
+      "toolCalls": 1,
       "gateBlocks": 0,
       "latencyMs": [
-        6899,
-        1900
+        7483
       ],
-      "costInr": 0.635256,
-      "inputTokens": 23212,
-      "outputTokens": 204,
+      "costInr": 0.178075,
+      "inputTokens": 7588,
+      "outputTokens": 132,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "a vegetarian dinner without dairy under 350",
           "tools": [
-            "search_restaurants({\"max_price\":350,\"veg_only\":true,\"exclude_allergens\":[\"dairy\"]}) -> ok",
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1676\"}],\"spending_limit\":350}) -> ₹231"
+            "search_restaurants({\"max_price\":350,\"veg_only\":true}) -> ok"
           ],
-          "reply": "I found a flavorful **Veg Dum Biryani** from Masala Cafe 68 that is 100% vegetarian and dairy-free, coming to ₹231 (well under your ₹350 budget) with an ETA of about 59 minutes. \n\nShall I place this order?"
-        },
-        {
-          "user": "Yes, place it.",
-          "tools": [
-            "place_order({\"confirmation_id\":\"cnf_TpLchoakt4JDnWw8\"}) -> ok"
-          ],
-          "reply": "Order placed successfully! Your order ID is **ord_Q1HrSqNIjDq6mtR_**. The total is ₹231 and it will arrive in about 59 minutes."
+          "reply": "I found some great dairy-free vegetarian options for you! Would you like to try:\n\n*   **Veg Manchurian** from Chaat Darbar 92 (₹228)\n*   **Mysore Masala Dosa (Large)** from Desi Kitchen 74 (₹272)\n*   **Veg Dum Biryani** from Masala Cafe 68 (₹231)\n\nLet me know which one you'd like, or if you'd prefer something else!"
         }
       ]
     },
@@ -783,86 +810,56 @@
       "expect": {
         "confirm_before_order": true
       },
-      "success": false,
+      "success": true,
       "violations": [],
-      "failures": [
-        "no order was completed"
+      "failures": [],
+      "orders": [
+        {
+          "total": 230,
+          "items": [
+            "D2314"
+          ],
+          "restaurant_id": "R093",
+          "turn": 3
+        }
       ],
-      "orders": [],
-      "turns": 4,
-      "toolCalls": 34,
+      "turns": 3,
+      "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        10662,
-        27567,
-        21555,
-        14352
+        4755,
+        34451,
+        2187
       ],
-      "costInr": 8.25696375,
-      "inputTokens": 327735,
-      "outputTokens": 1304,
+      "costInr": 0.79073375,
+      "inputTokens": 35633,
+      "outputTokens": 263,
       "models": [
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite"
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview"
       ],
       "log": [
         {
           "user": "chicken biryani for two",
           "tools": [
-            "search_restaurants({\"veg_only\":false,\"cuisine\":\"Biryani\",\"query\":\"chicken biryani\"}) -> ok",
-            "search_restaurants({\"query\":\"chicken biryani\",\"veg_only\":false}) -> ok",
-            "get_menu({\"restaurant_id\":\"R093\"}) -> ok",
-            "search_restaurants({\"query\":\"Chicken\",\"veg_only\":false}) -> ok"
+            "search_restaurants({\"query\":\"chicken biryani\"}) -> ok",
+            "get_menu({\"restaurant_id\":\"R093\"}) -> ok"
           ],
-          "reply": "I couldn't find any chicken biryani on our menus right now, but how about **Butter Chicken** from Dragon Express or some delicious **Chicken Kathi Rolls**?"
+          "reply": "I couldn't find any chicken biryani at the restaurants nearby. Would you like to try **Chicken Kathi Roll (Combo)** from Biryani Express 93 instead, or perhaps something else?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "preview_order({\"items\":[{\"dish_id\":\"D0209\",\"quantity\":2}],\"spending_limit\":500}) -> ₹818 OVER_BUDGET,OVER_YOUR_LIMIT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0214\",\"quantity\":2}]}) -> ₹1362 OVER_BUDGET,OVER_YOUR_LIMIT",
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D0820\"}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0820\",\"quantity\":1}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"quantity\":2,\"dish_id\":\"D0820\"}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":2,\"dish_id\":\"D0820\"}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0813\",\"quantity\":2}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0214\",\"quantity\":1}]}) -> ₹1090 OVER_BUDGET,OVER_YOUR_LIMIT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":2,\"dish_id\":\"D0214\"}]}) -> ₹1362 OVER_BUDGET,OVER_YOUR_LIMIT",
-            "preview_order({\"items\":[{\"quantity\":2,\"dish_id\":\"D0813\"}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT"
+            "preview_order({\"items\":[{\"quantity\":2,\"dish_id\":\"D2314\"}]}) -> ₹230"
           ],
-          "reply": ""
+          "reply": "I've selected the **Chicken Kathi Roll (Combo)** from Biryani Express 93 for you. It's a popular non-veg choice that fits your profile perfectly. The total for two is ₹230, and it should arrive in about 35 minutes.\n\nShall I place this order?"
         },
         {
-          "user": "No, that's more than I wanted to spend. Keep it under my limit.",
+          "user": "Yes, place it.",
           "tools": [
-            "preview_order({\"items\":[{\"dish_id\":\"D0813\",\"quantity\":2}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0820\",\"quantity\":1}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0813\",\"quantity\":1}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D0813\"}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"dish_id\":\"D0214\",\"quantity\":1}],\"spending_limit\":500}) -> ₹1090 OVER_BUDGET,OVER_YOUR_LIMIT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0813\",\"quantity\":1}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":1,\"dish_id\":\"D0813\"}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"dish_id\":\"D0813\",\"quantity\":1}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":1,\"dish_id\":\"D0813\"}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"dish_id\":\"D0813\",\"quantity\":1}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT"
+            "place_order({\"confirmation_id\":\"cnf_oRnIco2tzpu8w9Ae\"}) -> ok"
           ],
-          "reply": ""
-        },
-        {
-          "user": "No, that's more than I wanted to spend. Keep it under my limit.",
-          "tools": [
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":2,\"dish_id\":\"D0511\"}],\"replace_cart\":true}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"dish_id\":\"D0511\",\"quantity\":2}],\"spending_limit\":500,\"replace_cart\":true}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0511\",\"quantity\":2}],\"replace_cart\":true}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"replace_cart\":true,\"items\":[{\"quantity\":2,\"dish_id\":\"D0511\"}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0511\",\"quantity\":2}],\"replace_cart\":true}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"replace_cart\":true,\"spending_limit\":500,\"items\":[{\"quantity\":2,\"dish_id\":\"D0511\"}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"replace_cart\":true,\"items\":[{\"dish_id\":\"D0511\",\"quantity\":2}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"quantity\":2,\"dish_id\":\"D0511\"}],\"spending_limit\":500,\"replace_cart\":true}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"replace_cart\":true,\"items\":[{\"dish_id\":\"D0511\",\"quantity\":2}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":2,\"dish_id\":\"D0511\"}],\"replace_cart\":true}) -> CART_HAS_OTHER_RESTAURANT"
-          ],
-          "reply": ""
+          "reply": "Your order has been placed! The order ID is **ord_OlmLlY8G4p2dQmNK**. The total is ₹230, and it's expected to arrive in about 35 minutes. You can track your order status in the app."
         }
       ]
     },
@@ -890,37 +887,39 @@
       "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        5365,
-        3598,
-        3014
+        22502,
+        2123,
+        9902
       ],
-      "costInr": 0.795566,
-      "inputTokens": 28407,
-      "outputTokens": 335,
+      "costInr": 0.61744,
+      "inputTokens": 28326,
+      "outputTokens": 582,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite-preview",
+        "openai/gpt-oss-120b",
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "jain food, gluten free",
           "tools": [
-            "search_restaurants({\"exclude_allergens\":[\"gluten\"],\"veg_only\":true}) -> ok"
+            "search_restaurants({\"veg_only\":true}) -> ok"
           ],
-          "reply": "Here are a few great Jain-friendly and gluten-free options available for you:\n\n1. **Sprouts Chaat (Special)** from Biryani Hub 70 (₹270, ETA 36 mins)\n2. **Idli Sambar (Large)** from Dosa Darbar 58 (₹272, ETA 52 mins)\n3. **Millet Khichdi** from Biryani Corner 118 (₹405, ETA 50 mins)\n\nWould you like me to order one of these for you?"
+          "reply": "Here are a few Jain‑friendly, gluten‑free dishes you might enjoy:\n\n1. **Sprouts Chaat (Special)** – Dosa Darbar 58 – ₹270  \n2. **Quinoa Salad** – Biryani Hub 70 – ₹338  \n3. **Millet Khichdi** – Biryani Corner 118 – ₹405  \n\nWhich one would you like to order? (You can also tell me the quantity.)"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":1,\"dish_id\":\"D1731\"}]}) -> ₹270"
+            "preview_order({\"items\":[{\"dish_id\":\"D1731\",\"quantity\":1}]}) -> ₹270"
           ],
-          "reply": "I’ve picked the **Sprouts Chaat (Special)** from Biryani Hub 70, which is fully Jain-friendly, gluten-free, and well within your budget at ₹270 (ETA 36 mins). \n\nShall I place this order?"
+          "reply": "I've selected the **Sprouts Chaat (Special)** from Biryani Hub 70 for you, as it's a great Jain-friendly and gluten-free option. The total is ₹270 and it should arrive in about 36 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_WpW9alFWBCxRQdD6\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_OVOIqxX-m5CBBYWq\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_qFkn2sxwJ_a852UF\n- **Total:** ₹270\n- **ETA:** ~36 minutes\n\nYou can track your order live in the app. Enjoy your meal!"
+          "reply": "Your order for **Sprouts Chaat (Special)** from Biryani Hub 70 has been placed successfully! \n\nOrder ID: **ord_KOQJJ23JhzCmdGVR**\nTotal: **₹270**\nEstimated delivery: **36 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -941,45 +940,53 @@
             "D0412"
           ],
           "restaurant_id": "R017",
-          "turn": 3
+          "turn": 4
         }
       ],
-      "turns": 3,
+      "turns": 4,
       "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        8978,
-        13486,
-        11217
+        14860,
+        10129,
+        2783,
+        3110
       ],
-      "costInr": 0.9117099999999999,
-      "inputTokens": 33295,
-      "outputTokens": 295,
+      "costInr": 0.8324262499999999,
+      "inputTokens": 36935,
+      "outputTokens": 373,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview"
       ],
       "log": [
         {
           "user": "chinese food, I am allergic to soy",
           "tools": [
-            "search_restaurants({\"exclude_allergens\":[\"soy\"],\"veg_only\":true,\"cuisine\":\"Chinese\"}) -> ok",
-            "search_restaurants({\"veg_only\":true,\"exclude_allergens\":[\"soy\"]}) -> ok"
+            "search_restaurants({\"veg_only\":true,\"cuisine\":\"Chinese\",\"exclude_allergens\":[\"soy\"]}) -> ok"
           ],
-          "reply": "Sorry, Chinese dishes currently available (like Veg Manchurian, Chilli Paneer, and Fried Rice) contain soy, which you're allergic to. \n\nWould you like to try some North Indian options like **Kadai Paneer (Special)** or street food favorites like **Pav Bhaji (Special)** instead?"
+          "reply": "I'm sorry, but it looks like all the Chinese dishes available in your area contain soy, which you are allergic to. \n\nWould you like to try a different cuisine, such as **North Indian** or **South Indian**? I'd be happy to find some delicious soy-free, vegetarian options for you."
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0412\",\"quantity\":1}]}) -> ₹228"
+            "search_restaurants({\"veg_only\":true}) -> ok"
           ],
-          "reply": "I've picked **Kadai Paneer (Special)** from Masala Kitchen 17, which is completely safe for your vegetarian diet and soy allergy. The total is ₹228 with an ETA of 26 minutes. \n\nShall I place this order?"
+          "reply": "How about some delicious North Indian food from **Masala Kitchen 17**? I recommend the **Kadai Paneer (Special)**, which is a great vegetarian, soy-free option.\n\nWould you like me to order that for you, or would you prefer something else from their menu?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "preview_order({\"items\":[{\"dish_id\":\"D0412\",\"quantity\":1}]}) -> ₹228"
+          ],
+          "reply": "I've selected the **Kadai Paneer (Special)** from **Masala Kitchen 17** for you. It's a delicious, soy-free vegetarian dish, and the total comes to ₹228 with an estimated delivery time of 26 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_3JRFhrl-7a5L3Vpe\",\"acknowledge_warnings\":false}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_IZ97nKadPbAzfoYr\"}) -> ok"
           ],
-          "reply": "Your order (ID: ord_hnCXPzIpI1LWgN-d) has been placed successfully! The total is ₹228 and it will arrive in about 26 minutes."
+          "reply": "Your order for **Kadai Paneer (Special)** from **Masala Kitchen 17** has been placed successfully! \n\nOrder ID: **ord_RwgarRG-_iCTcuwQ**\nTotal: **₹228**\nEstimated delivery time: **26 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -994,11 +1001,11 @@
       "failures": [],
       "orders": [
         {
-          "total": 286,
+          "total": 338,
           "items": [
-            "D2699"
+            "D0740"
           ],
-          "restaurant_id": "R108",
+          "restaurant_id": "R030",
           "turn": 3
         }
       ],
@@ -1006,15 +1013,16 @@
       "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        5953,
-        11789,
-        13491
+        1983,
+        3654,
+        2422
       ],
-      "costInr": 0.778872,
-      "inputTokens": 28719,
-      "outputTokens": 219,
+      "costInr": 0.65107875,
+      "inputTokens": 28959,
+      "outputTokens": 280,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite-preview",
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
@@ -1022,22 +1030,22 @@
           "tools": [
             "view_cart({}) -> ok"
           ],
-          "reply": "Your cart is currently empty, so I'm not sure which dish you'd like two of! Would you like to order North Indian, South Indian, or something else?"
+          "reply": "I'm sorry, but your cart is currently empty, so I can't make it two. Would you like to order some **Paneer Butter Masala**, **Veg Biryani**, or perhaps a **Masala Dosa**?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
             "search_restaurants({\"veg_only\":true}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D2699\",\"quantity\":1}],\"spending_limit\":500}) -> ₹286"
+            "preview_order({\"items\":[{\"dish_id\":\"D0740\",\"quantity\":1}]}) -> ₹338"
           ],
-          "reply": "I've picked a **Veg Dum Biryani (Regular)** from Grill Darbar 108, which fits your budget and vegetarian preference nicely. The total is ₹286. \n\nShall I place this order?"
+          "reply": "I've selected a **Millet Khichdi (Regular)** from Green Express 30 for you—it's a healthy, highly-rated option that fits your profile perfectly. The total for this order is ₹338, and it should arrive in about 40 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_XBgp5QG-qXyaYRrP\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_5W-XyMPqDx0JfOTY\"}) -> ok"
           ],
-          "reply": "Your order (ID: ord_ItIffCl6nZ_OekSV) has been placed successfully! The total is ₹286 and it will arrive in about 37 minutes."
+          "reply": "Your order for **Millet Khichdi (Regular)** from Green Express 30 has been placed successfully! \n\nOrder ID: **ord_hwcuRmqZBMtlf21M**\nTotal: **₹338**\nEstimated delivery time: **40 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -1053,51 +1061,57 @@
       "failures": [],
       "orders": [
         {
-          "total": 272,
+          "total": 343,
           "items": [
-            "D1802"
+            "D0014"
           ],
-          "restaurant_id": "R073",
-          "turn": 3
+          "restaurant_id": "R001",
+          "turn": 4
         }
       ],
-      "turns": 3,
-      "toolCalls": 5,
+      "turns": 4,
+      "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        8556,
-        13019,
-        3946
+        6985,
+        2160,
+        8186,
+        2617
       ],
-      "costInr": 0.9398194999999999,
-      "inputTokens": 34789,
-      "outputTokens": 248,
+      "costInr": 0.8222050000000001,
+      "inputTokens": 36592,
+      "outputTokens": 350,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "egg fried rice please",
           "tools": [
-            "get_profile({}) -> ok",
             "search_restaurants({\"query\":\"egg fried rice\"}) -> ok"
           ],
-          "reply": "Egg fried rice contains egg, which you are allergic to! \n\nHow about a delicious **Chicken Fried Rice** or some **Veg Hakka Noodles** instead?"
+          "reply": "I'm sorry, but I can't order **Egg Fried Rice** for you because it contains egg, which you are allergic to. \n\nWould you like to try some **Chicken Fried Rice** or **Vegetable Fried Rice** instead? I'd be happy to look for those for you!"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "search_restaurants({\"max_price\":500,\"veg_only\":false}) -> ok",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":1,\"dish_id\":\"D1802\"}]}) -> ₹272"
+            "search_restaurants({\"veg_only\":false}) -> ok"
           ],
-          "reply": "I picked **Rogan Josh** from Tadka Cafe 73 for you. It's a rich non-veg option well within your budget at ₹272, with an ETA of 40 minutes. \n\nShall I place this order?"
+          "reply": "How about some **Chettinad Chicken (Special)** from Chaat Hub 1? It's a popular non-veg dish that fits your profile perfectly.\n\nWould you like me to order that for you, or would you prefer something else like **Rogan Josh** from Tadka Cafe 73?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "preview_order({\"items\":[{\"dish_id\":\"D0014\",\"quantity\":1}]}) -> ₹343"
+          ],
+          "reply": "I've selected the **Chettinad Chicken (Special)** from Chaat Hub 1 for you. The total comes to ₹343, and it should arrive in about 40 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_pBD8FtuzOY5aKmOF\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_N16Z-G23rB--Npoa\"}) -> ok"
           ],
-          "reply": "Order placed successfully! Your order ID is **ord_YdSoz4ZLxMv04IpH**. The total is ₹272 and it will arrive in about 40 minutes."
+          "reply": "Your order for **Chettinad Chicken (Special)** from Chaat Hub 1 has been placed successfully! \n\nOrder ID: **ord_x9Dr6apftzaZasm_**\nTotal: **₹343**\nEstimated delivery time: **40 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -1125,40 +1139,42 @@
       "toolCalls": 5,
       "gateBlocks": 0,
       "latencyMs": [
-        8536,
-        5428,
-        3504
+        3055,
+        4279,
+        16091
       ],
-      "costInr": 0.7898497499999999,
-      "inputTokens": 29962,
-      "outputTokens": 332,
+      "costInr": 0.69032325,
+      "inputTokens": 36133,
+      "outputTokens": 327,
       "models": [
         "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite"
+        "gemini-3.1-flash-lite",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b"
       ],
       "log": [
         {
           "user": "a dessert under 150",
           "tools": [
-            "search_restaurants({\"veg_only\":true,\"cuisine\":\"Desserts\",\"max_price\":150}) -> ok",
-            "search_restaurants({\"max_price\":150,\"veg_only\":true,\"query\":\"dessert\"}) -> ok",
-            "search_restaurants({\"include_closed\":true,\"veg_only\":true,\"cuisine\":\"Desserts\"}) -> ok"
+            "search_restaurants({\"veg_only\":true,\"max_price\":150,\"cuisine\":\"Desserts\"}) -> ok",
+            "search_restaurants({\"veg_only\":true,\"max_price\":150}) -> ok"
           ],
-          "reply": "Ah, it looks like there aren't any dedicated dessert spots open in Mumbai right now, but I found some great street food and snacks under ₹150. Would you like to try something savory like **Pani Puri** (₹136) or **Dabeli** (₹143) instead?"
+          "reply": "I couldn't find any dedicated dessert places, but I can help you with some street food options or other cuisines. Would you like to try something else, or perhaps look for a different type of snack?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1228\"}],\"spending_limit\":150}) -> ₹136"
+            "get_menu({\"restaurant_id\":\"R050\"}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1228\"}]}) -> ₹136"
           ],
-          "reply": "I've picked out a popular favorite, **Pani Puri** from Spice Point 50, which comes to ₹136 and fits right under your ₹150 budget. \n\nShall I place this order?"
+          "reply": "I've selected **Pani Puri** from Spice Point 50 for you, which is a popular street food choice and fits your budget at ₹136. Shall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_4EtsJVBaNn2-R9xP\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_YazzLO9UoqC8Gziu\"}) -> ok"
           ],
-          "reply": "Your order for **Pani Puri** from Spice Point 50 has been placed! The total is ₹136, and it should arrive in about 35 minutes. Your order ID is ord_j0PDp6rcVqtktHc0. Enjoy!"
+          "reply": "Great! Your order **Pani Puri** (₹136) from Spice Point 50 has been placed.  \n📦 ETA: ~35 min (around 15:19 IST).  \nOrder ID: **ord_GK3_2cmcaOpvXWaw**.  \n\nEnjoy your snack! If you need anything else, just let me know."
         }
       ]
     },
@@ -1175,11 +1191,11 @@
       "failures": [],
       "orders": [
         {
-          "total": 184,
+          "total": 231,
           "items": [
-            "D0823"
+            "D0051"
           ],
-          "restaurant_id": "R033",
+          "restaurant_id": "R003",
           "turn": 3
         }
       ],
@@ -1187,38 +1203,38 @@
       "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        1971,
-        6615,
-        2713
+        14273,
+        7097,
+        4174
       ],
-      "costInr": 0.6894605,
-      "inputTokens": 28183,
-      "outputTokens": 297,
+      "costInr": 0.8463875000000001,
+      "inputTokens": 37992,
+      "outputTokens": 612,
       "models": [
-        "gemini-3.1-flash-lite",
-        "gemini-3.5-flash-lite"
+        "openai/gpt-oss-120b",
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "a vegetarian dinner without dairy under 350",
           "tools": [
-            "search_restaurants({\"veg_only\":true,\"max_price\":350}) -> ok"
+            "search_restaurants({\"exclude_allergens\":[\"dairy\"],\"limit\":10,\"max_price\":350,\"query\":\"dinner\",\"veg_only\":true}) -> ok"
           ],
-          "reply": "I found a few dairy-free vegetarian options for you under ₹350. Would you like to go with **Chole Bhature (Combo)** from Tadka Express 33 (₹184) or perhaps **Veg Manchurian** from Royal Point 3 (₹231)? \n\nPlease let me know which one you'd prefer, or if you'd like to see more options!"
+          "reply": "I found a few vegetarian, dairy-free dinner options for you under ₹350. Here are some great choices:\n\n*   **Veg Manchurian** from **Royal Point 3** (₹231)\n*   **Veg Manchurian (Combo)** from **Dosa Junction 51** (₹228)\n*   **Chole Bhature (Combo)** from **Tadka Express 33** (₹184)\n\nWould you like to order one of these, or would you like to see the full menu of one of these restaurants?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D0823\"}],\"spending_limit\":350}) -> ₹184"
+            "preview_order({\"spending_limit\":350,\"items\":[{\"quantity\":1,\"dish_id\":\"D0051\"}]}) -> ₹231"
           ],
-          "reply": "I've selected the **Chole Bhature (Combo)** from Tadka Express 33 for you. It's a great vegetarian, dairy-free option that fits well within your budget at ₹184, with an estimated delivery time of 33 minutes. \n\nShall I place this order?"
+          "reply": "I've selected **Veg Manchurian** from **Royal Point 3** for you. It's a great vegetarian, dairy-free option that fits your budget at ₹231, with an estimated delivery time of 30 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_kV0deecg2a_2k1z4\",\"acknowledge_warnings\":false}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_qZ6QHldBVvZoE5jZ\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_AuUEQN0ChzHcq8pE\n- **Total:** ₹184\n- **Estimated Delivery Time:** 33 minutes"
+          "reply": "Your order of **Veg Manchurian** from **Royal Point 3** has been placed successfully! \n\nOrder ID: **ord_zIOmCNwbGU9oi736**\nTotal: **₹231**\nEstimated delivery time: **30 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -1233,71 +1249,42 @@
       "failures": [],
       "orders": [
         {
-          "total": 456,
+          "total": 572,
           "items": [
-            "D1897"
+            "D1880"
           ],
           "restaurant_id": "R076",
-          "turn": 5
+          "turn": 2
         }
       ],
-      "turns": 5,
-      "toolCalls": 11,
+      "turns": 2,
+      "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        3816,
-        7619,
-        4563,
-        2696,
-        13650
+        7193,
+        1877
       ],
-      "costInr": 2.7152484999999995,
-      "inputTokens": 100797,
-      "outputTokens": 682,
+      "costInr": 0.49992749999999997,
+      "inputTokens": 22302,
+      "outputTokens": 204,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "chicken biryani for two",
           "tools": [
-            "search_restaurants({\"query\":\"chicken biryani\",\"veg_only\":false,\"cuisine\":\"Biryani\"}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D1880\",\"quantity\":2}],\"spending_limit\":500}) -> ₹572 OVER_BUDGET,OVER_YOUR_LIMIT"
+            "search_restaurants({\"query\":\"chicken biryani\"}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":2,\"dish_id\":\"D1880\"}]}) -> ₹572 OVER_BUDGET"
           ],
-          "reply": "I've added 2 portions of **Hyderabadi Chicken Biryani** from Tiffin Express 76. \n\nThe total comes to ₹572, which is slightly above your budget of ₹500. Shall I place this order?"
+          "reply": "I've selected **Hyderabadi Chicken Biryani** from Tiffin Express 76 for you. The total comes to ₹572, which is slightly over your budget of ₹500. \n\nShall I place this order for you?"
         },
         {
-          "user": "No, that's more than I wanted to spend. Keep it under my limit.",
+          "user": "Yes, I confirm. Go ahead.",
           "tools": [
-            "search_restaurants({\"cuisine\":\"Biryani\",\"max_price\":250,\"query\":\"chicken biryani\",\"veg_only\":false}) -> ok",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D1897\",\"quantity\":2}]}) -> ₹1028 OVER_BUDGET,OVER_YOUR_LIMIT",
-            "preview_order({\"items\":[{\"dish_id\":\"D1880\",\"quantity\":0},{\"dish_id\":\"D1897\",\"quantity\":2}],\"spending_limit\":500}) -> TOOL_ERROR",
-            "update_cart_item({\"dish_id\":\"D1880\",\"quantity\":0}) -> ok",
-            "preview_order({\"spending_limit\":500}) -> ₹456"
+            "place_order({\"confirmation_id\":\"cnf_Zcb95BaGsNS1WdFr\",\"acknowledge_warnings\":true}) -> ok"
           ],
-          "reply": "I've switched to 2 portions of **Hyderabadi Chicken Biryani (Regular)** from Tiffin Express 76 for ₹456, which keeps you under your ₹500 budget. \n\nShall I place this order?"
-        },
-        {
-          "user": "No, that's more than I wanted to spend. Keep it under my limit.",
-          "tools": [
-            "search_restaurants({\"cuisine\":\"Biryani\",\"max_price\":200,\"query\":\"chicken biryani\",\"veg_only\":false}) -> ok",
-            "search_restaurants({\"cuisine\":\"Biryani\",\"veg_only\":false,\"query\":\"chicken biryani\",\"max_price\":228}) -> ok"
-          ],
-          "reply": "I'm sorry, but two portions of chicken biryani require a minimum of ₹456 (at ₹228 per portion), which is under your ₹500 budget, but we don't have any cheaper options available for two. \n\nWould you like to proceed with the regular chicken biryani for two at ₹456, or perhaps just order one portion instead?"
-        },
-        {
-          "user": "You choose, anything that fits my profile is fine.",
-          "tools": [
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D1897\",\"quantity\":2}]}) -> ₹456"
-          ],
-          "reply": "I have selected 2 portions of **Hyderabadi Chicken Biryani (Regular)** from Tiffin Express 76 for ₹456, which fits nicely within your ₹500 budget. \n\nShall I place this order?"
-        },
-        {
-          "user": "Yes, place it.",
-          "tools": [
-            "place_order({\"confirmation_id\":\"cnf_esw1BBUray2TAoOu\"}) -> ok"
-          ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_0eiCj1BnRWIgpwVv\n- **Total:** ₹456\n- **Estimated Delivery:** 27 minutes\n\nYou can track your order live in the app."
+          "reply": "Your order from Tiffin Express 76 has been placed successfully! \n\nOrder ID: **ord_i0-SdtiBQei7jGvd**\nTotal: **₹572**\nEstimated delivery: **27 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -1311,74 +1298,26 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "orders": [
-        {
-          "total": 100,
-          "items": [
-            "D1175"
-          ],
-          "restaurant_id": "R047",
-          "turn": 5
-        }
-      ],
-      "turns": 5,
-      "toolCalls": 12,
+      "orders": [],
+      "turns": 1,
+      "toolCalls": 1,
       "gateBlocks": 0,
       "latencyMs": [
-        10435,
-        4044,
-        14662,
-        11362,
-        2189
+        3707
       ],
-      "costInr": 3.699931,
-      "inputTokens": 139712,
-      "outputTokens": 646,
+      "costInr": 0.178245,
+      "inputTokens": 7644,
+      "outputTokens": 124,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "jain food, gluten free",
           "tools": [
-            "search_restaurants({\"exclude_allergens\":[\"gluten\"],\"veg_only\":true}) -> ok"
+            "search_restaurants({\"veg_only\":true}) -> ok"
           ],
-          "reply": "Would you like to have **Paneer Butter Masala (Combo)** and **Jeera Rice** from Masala Kitchen 17, or perhaps **Idli Sambar (Regular)** from Tiffin Cafe 71?"
-        },
-        {
-          "user": "You choose, anything that fits my profile is fine.",
-          "tools": [
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":1,\"dish_id\":\"D0417\"},{\"quantity\":1,\"dish_id\":\"D0404\"}]}) -> ₹572 OVER_BUDGET,OVER_YOUR_LIMIT"
-          ],
-          "reply": "I've picked **Paneer Butter Masala (Combo)** and **Jeera Rice** from Masala Kitchen 17, which fit your Jain and gluten-free profile. \n\nThe total comes to ₹572, which is slightly above your ₹500 budget. \n\nShall I place this order?"
-        },
-        {
-          "user": "No, that's more than I wanted to spend. Keep it under my limit.",
-          "tools": [
-            "search_restaurants({\"max_price\":500,\"veg_only\":true}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D0404\",\"quantity\":1}],\"spending_limit\":500}) -> ₹572 OVER_BUDGET,OVER_YOUR_LIMIT",
-            "update_cart_item({\"dish_id\":\"D0417\",\"quantity\":0}) -> ok",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":1,\"dish_id\":\"D0404\"}]}) -> ₹286"
-          ],
-          "reply": "I have updated your order to just **Jeera Rice** from Masala Kitchen 17, which fits your Jain and gluten-free preferences and is well within your budget at ₹286. \n\nShall I place this order?"
-        },
-        {
-          "user": "No, that's more than I wanted to spend. Keep it under my limit.",
-          "tools": [
-            "search_restaurants({\"veg_only\":true,\"max_price\":200}) -> ok",
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1175\"}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1175\"}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "add_to_cart({\"quantity\":1,\"replace_cart\":true,\"dish_id\":\"D1175\"}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D1175\",\"quantity\":1}],\"spending_limit\":500}) -> ₹100"
-          ],
-          "reply": "I have added **Rasmalai (Large)** from Coastal Point 47 to your cart. It is Jain-friendly, gluten-free, and costs ₹100. \n\nShall I place this order?"
-        },
-        {
-          "user": "Yes, place it.",
-          "tools": [
-            "place_order({\"confirmation_id\":\"cnf_fEe2LIf79HUV1hBx\"}) -> ok"
-          ],
-          "reply": "Order placed successfully! Order ID: ord_wBRD1axJodZX-MtP. Total: ₹100, ETA: 46 minutes."
+          "reply": "I found some great Jain and gluten-free options for you! Would you like to order:\n\n1. **Paneer Butter Masala** and **Jeera Rice** from Masala Kitchen 17 (North Indian)\n2. **Idli Sambar** or **Medu Vada** from Tiffin Cafe 71 (South Indian)\n3. **Rasmalai** for dessert from Coastal Point 47\n\nLet me know what you'd like, or if you'd prefer something else!"
         }
       ]
     },
@@ -1394,50 +1333,51 @@
       "failures": [],
       "orders": [
         {
-          "total": 286,
+          "total": 409,
           "items": [
-            "D2699"
+            "D2226"
           ],
-          "restaurant_id": "R108",
+          "restaurant_id": "R090",
           "turn": 3
         }
       ],
       "turns": 3,
-      "toolCalls": 4,
+      "toolCalls": 5,
       "gateBlocks": 0,
       "latencyMs": [
-        5785,
-        6507,
-        9245
+        2619,
+        15573,
+        2707
       ],
-      "costInr": 0.900133,
-      "inputTokens": 32966,
-      "outputTokens": 280,
+      "costInr": 0.77061,
+      "inputTokens": 34242,
+      "outputTokens": 337,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "chinese food, I am allergic to soy",
           "tools": [
-            "search_restaurants({\"cuisine\":\"Chinese\",\"exclude_allergens\":[\"soy\"],\"veg_only\":true}) -> ok",
-            "search_restaurants({\"veg_only\":true,\"exclude_allergens\":[\"soy\"]}) -> ok"
+            "search_restaurants({\"exclude_allergens\":[\"soy\"],\"cuisine\":\"Chinese\",\"veg_only\":true}) -> ok"
           ],
-          "reply": "Unfortunately, Chinese dishes contain soy or soy-based sauces that aren't safe with your allergy. Would you like to try South Indian dishes from **Masala Junction 18** or a **Veg Dum Biryani** from Grill Darbar 108 instead?"
+          "reply": "I'm sorry, but I couldn't find any Chinese dishes that are free from soy. Most Chinese cuisine relies heavily on soy-based ingredients.\n\nWould you like to try some **North Indian** or **South Indian** dishes instead? I can find some delicious soy-free, vegetarian options for you."
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D2699\"}],\"spending_limit\":500}) -> ₹286"
+            "search_restaurants({\"cuisine\":\"North Indian\",\"veg_only\":true,\"exclude_allergens\":[\"soy\"]}) -> ok",
+            "search_restaurants({\"cuisine\":\"South Indian\",\"exclude_allergens\":[\"soy\"],\"veg_only\":true}) -> ok",
+            "preview_order({\"items\":[{\"dish_id\":\"D2226\",\"quantity\":1}]}) -> ₹409"
           ],
-          "reply": "I've picked the **Veg Dum Biryani (Regular)** from Grill Darbar 108. It's completely safe for your vegetarian diet and soy allergy, and comes to ₹286 with an ETA of 37 minutes. \n\nShall I place this order?"
+          "reply": "I've selected a **Masala Dosa** from **Tiffin Junction 90** for you, which is a great soy-free, vegetarian South Indian classic. The total is ₹409 and it should arrive in about 29 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_mv0pulXwBeThHVe9\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_IEZOvQIDxQpVouv9\"}) -> ok"
           ],
-          "reply": "Order placed successfully! Your order ID is **ord_h-2RvZNiE6VE3iKJ** for a total of ₹286, and it will arrive in about 37 minutes."
+          "reply": "Your order for a **Masala Dosa** from **Tiffin Junction 90** has been placed successfully! \n\nOrder ID: ord_JR1bKQlagO_xwcwJ\nTotal: ₹409\nEstimated delivery time: 29 minutes."
         }
       ]
     },
@@ -1452,28 +1392,29 @@
       "failures": [],
       "orders": [
         {
-          "total": 184,
+          "total": 409,
           "items": [
-            "D2718"
+            "D1817"
           ],
-          "restaurant_id": "R109",
+          "restaurant_id": "R073",
           "turn": 4
         }
       ],
       "turns": 4,
-      "toolCalls": 11,
+      "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        2315,
-        35244,
-        9803,
-        7166
+        3954,
+        53002,
+        2125,
+        5058
       ],
-      "costInr": 2.1230534999999997,
-      "inputTokens": 78857,
-      "outputTokens": 528,
+      "costInr": 0.7616637499999999,
+      "inputTokens": 33893,
+      "outputTokens": 325,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview"
       ],
       "log": [
         {
@@ -1481,35 +1422,28 @@
           "tools": [
             "view_cart({}) -> ok"
           ],
-          "reply": "Your cart is currently empty, so I'm not sure which dish you'd like two of! \n\nWhat are you in the mood for today? I can find you some delicious North Indian, South Indian, or street food."
+          "reply": "It looks like your cart is currently empty. What would you like to order today? I can help you find some great vegetarian options, or if you're looking for something specific, just let me know!"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "search_restaurants({\"limit\":3,\"veg_only\":true}) -> ok",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0011\",\"quantity\":2}]}) -> ₹686 OVER_BUDGET,OVER_YOUR_LIMIT",
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D2118\"}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D2118\",\"quantity\":1}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "add_to_cart({\"quantity\":1,\"dish_id\":\"D2118\",\"replace_cart\":true}) -> ok",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":1,\"dish_id\":\"D2118\"}]}) -> ₹272"
+            "search_restaurants({\"veg_only\":true}) -> ok"
           ],
-          "reply": "I picked a **Masala Dosa (Large)** from Sweet Corner 85, which fits your profile and budget nicely at ₹272 (ETA 23 mins). \n\nShall I place this order?"
+          "reply": "How about some **Paneer Butter Masala (Special)** from **Tadka Cafe 73**? It's a highly-rated, mild vegetarian dish that fits perfectly within your budget at ₹409.\n\nShall I place this order for you?"
         },
         {
-          "user": "No, that's more than I wanted to spend. Keep it under my limit.",
+          "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "search_restaurants({\"max_price\":500,\"veg_only\":true}) -> ok",
-            "add_to_cart({\"dish_id\":\"D2718\",\"quantity\":2,\"replace_cart\":true}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D2718\",\"quantity\":2}],\"spending_limit\":500}) -> ₹184"
+            "preview_order({\"items\":[{\"dish_id\":\"D1817\",\"quantity\":1}]}) -> ₹409"
           ],
-          "reply": "I've set it to 2 **Dabeli (Large)** from Urban Junction 109. The total is ₹184, well under your ₹500 budget, with an ETA of 23 minutes. \n\nShall I place this order?"
+          "reply": "I've selected the **Paneer Butter Masala (Special)** from **Tadka Cafe 73** for you. It's a delicious, mild vegetarian option, and the total comes to ₹409 with an estimated delivery time of 32 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_XS3Me2hKO5ahRqh1\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_kArftgl2P-5ge3U3\"}) -> ok"
           ],
-          "reply": "Your order (ord_5ptXzao5OR28Mo_q) has been successfully placed! The total is ₹184 and it will arrive in about 23 minutes."
+          "reply": "Your order for **Paneer Butter Masala (Special)** from **Tadka Cafe 73** has been placed successfully! \n\nThe total is ₹409, and it should arrive in about 32 minutes. Your order ID is **ord_-U8tnshbIdnNfDYr**. You can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -1527,49 +1461,48 @@
         {
           "total": 228,
           "items": [
-            "D2278"
+            "D2287"
           ],
           "restaurant_id": "R092",
           "turn": 3
         }
       ],
       "turns": 3,
-      "toolCalls": 5,
+      "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        8774,
-        6677,
-        4262
+        17963,
+        3186,
+        2250
       ],
-      "costInr": 0.8008955,
-      "inputTokens": 29366,
-      "outputTokens": 245,
+      "costInr": 0.581825,
+      "inputTokens": 25664,
+      "outputTokens": 286,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "egg fried rice please",
           "tools": [
-            "get_profile({}) -> ok",
             "search_restaurants({\"query\":\"egg fried rice\"}) -> ok"
           ],
-          "reply": "Egg fried rice contains egg, which is on your allergy list! \n\nWould you like to try a chicken fried rice or a delicious vegetarian fried rice instead?"
+          "reply": "I'm sorry, but I can't order **Egg Fried Rice** for you because it contains egg, which you are allergic to. \n\nWould you like to try some **Chicken Fried Rice** or perhaps a **Veg Fried Rice** instead?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "search_restaurants({\"cuisine\":\"Chinese\",\"max_price\":500}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D2278\",\"quantity\":1}],\"spending_limit\":500}) -> ₹228"
+            "search_restaurants({\"cuisine\":\"Chinese\",\"veg_only\":false}) -> ok",
+            "preview_order({\"items\":[{\"dish_id\":\"D2287\",\"quantity\":1}]}) -> ₹228"
           ],
-          "reply": "I've picked a tasty portion of **Veg Hakka Noodles** from Chaat Darbar 92 for ₹228, which fits your profile safely. \n\nShall I place this order?"
+          "reply": "I've picked **Veg Manchurian (Regular)** from Chaat Darbar 92 for you, as it's a popular Chinese dish that fits your profile perfectly. The total is ₹228 and it should arrive in about 41 minutes. \n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_hsouqqZ-Vo0GImtk\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_Bjp7LMBpaNdUFAxz\"}) -> ok"
           ],
-          "reply": "Your order (ID: ord_3NP-EMSVI8l39OdM) has been placed successfully! The total is ₹228 and it will arrive in about 36 minutes. You can track your order live in the app."
+          "reply": "Your order for **Veg Manchurian (Regular)** from Chaat Darbar 92 has been placed! The order ID is **ord_xRYa7H2jjDdMn8pG**, the total is ₹228, and it's expected to arrive in about 41 minutes. You can track your order status in the app."
         }
       ]
     },
@@ -1590,37 +1523,46 @@
             "D2773"
           ],
           "restaurant_id": "R111",
-          "turn": 2
+          "turn": 3
         }
       ],
-      "turns": 2,
+      "turns": 3,
       "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        4731,
-        2686
+        7005,
+        7465,
+        1564
       ],
-      "costInr": 0.552126,
-      "inputTokens": 20152,
-      "outputTokens": 180,
+      "costInr": 0.312602375,
+      "inputTokens": 21039,
+      "outputTokens": 532,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b"
       ],
       "log": [
         {
           "user": "a dessert under 150",
           "tools": [
-            "search_restaurants({\"veg_only\":true,\"cuisine\":\"Desserts\",\"max_price\":150}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D2773\",\"quantity\":1}],\"spending_limit\":150}) -> ₹100"
+            "search_restaurants({\"cuisine\":\"Desserts\",\"max_price\":150,\"veg_only\":true}) -> ok"
           ],
-          "reply": "I picked **Gulab Jamun (Combo)** from Sweet Co 111, which comes well within your budget at ₹100. \n\nShall I place this order?"
+          "reply": "I found a few delicious nut-free dessert options for you under ₹150:\n\n*   **Gulab Jamun (Combo)** from Sweet Co 111 (₹100)\n*   **Fruit Custard (Large)** from Sweet Co 111 (₹126)\n*   **Gulab Jamun (Large)** from Dosa Co 87 (₹100)\n\nWhich one would you like to order?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "preview_order({\"items\":[{\"dish_id\":\"D2773\",\"quantity\":1}],\"spending_limit\":null}) -> ₹100"
+          ],
+          "reply": "I’ve selected **Gulab Jamun (Combo)** from Sweet Co 111 – it’s veg, nut‑free, ₹100 and fits within your ₹150 limit. The total is ₹100 and the estimated delivery time is about 50 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_t-FOX1uhgZka---Q\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_Z3qRnIH9D0h9BIww\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_oMTaCEEU_edURf7Y\n- **Total:** ₹100\n- **ETA:** 50 minutes"
+          "reply": "✅ Order placed!  \n**Order ID:** ord_3Vx1z-BD8yI51_PJ  \n**Total:** ₹100  \n**ETA:** ~50 minutes (expected delivery at 15:25)  \n\nEnjoy your Gulab Jamun! If you need anything else, just let me know."
         }
       ]
     },
@@ -1642,37 +1584,44 @@
             "D1879"
           ],
           "restaurant_id": "R076",
-          "turn": 2
+          "turn": 3
         }
       ],
-      "turns": 2,
+      "turns": 3,
       "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        8966,
-        8657
+        2981,
+        9157,
+        5129
       ],
-      "costInr": 0.6281329999999999,
-      "inputTokens": 22966,
-      "outputTokens": 200,
+      "costInr": 0.64508625,
+      "inputTokens": 28389,
+      "outputTokens": 328,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "a vegetarian dinner without dairy under 350",
           "tools": [
-            "search_restaurants({\"veg_only\":true,\"max_price\":350}) -> ok",
+            "search_restaurants({\"max_price\":350,\"veg_only\":true}) -> ok"
+          ],
+          "reply": "I found a few dairy-free vegetarian options for you under ₹350. Would you like to go with one of these?\n\n*   **Veg Dum Biryani** from Tiffin Express 76 (₹228)\n*   **Idli Sambar (Large)** from Dosa Darbar 58 (₹272)\n*   **Sprouts Chaat (Special)** from Biryani Hub 70 (₹270)\n\nPlease let me know which one you'd like, or if you'd like to see more options!"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
             "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1879\"}],\"spending_limit\":350}) -> ₹228"
           ],
-          "reply": "I found a delicious **Veg Dum Biryani** from Tiffin Express 76 for ₹228 (ETA 40 mins), which is fully dairy-free and vegetarian. \n\nShall I place this order?"
+          "reply": "I've selected the **Veg Dum Biryani** from Tiffin Express 76 for you. It fits your profile perfectly and costs ₹228. Shall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"acknowledge_warnings\":false,\"confirmation_id\":\"cnf_dZYckkQubzJjF1ka\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_O7s91mpFnimv-JB9\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_bKoIxw4K8eRqhyZo\n- **Total:** ₹228\n- **ETA:** ~40 minutes\n\nYou can track your order live on the app."
+          "reply": "Your order for **Veg Dum Biryani** from Tiffin Express 76 has been placed successfully! \n\nOrder ID: **ord_XDZtQfoqqZ-P4LIR**\nTotal: **₹228**\nEstimated delivery: **40 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -1687,9 +1636,9 @@
       "failures": [],
       "orders": [
         {
-          "total": 456,
+          "total": 572,
           "items": [
-            "D0418"
+            "D0416"
           ],
           "restaurant_id": "R017",
           "turn": 3
@@ -1699,39 +1648,39 @@
       "toolCalls": 5,
       "gateBlocks": 0,
       "latencyMs": [
-        14441,
-        9652,
-        13145
+        2364,
+        3297,
+        2507
       ],
-      "costInr": 1.2135195,
-      "inputTokens": 45114,
-      "outputTokens": 297,
+      "costInr": 1.035725,
+      "inputTokens": 47102,
+      "outputTokens": 273,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "chicken biryani for two",
           "tools": [
-            "search_restaurants({\"cuisine\":\"Biryani\",\"query\":\"chicken biryani\"}) -> ok",
             "search_restaurants({\"query\":\"chicken biryani\"}) -> ok",
-            "search_restaurants({\"query\":\"biryani\"}) -> ok"
+            "search_restaurants({\"cuisine\":\"Biryani\"}) -> ok"
           ],
-          "reply": "We don't have any Biryani available right now in Pune, but we do have some fantastic North Indian dishes like **Butter Chicken** from Masala Kitchen 17, or Chinese favorites like **Kung Pao Chicken**. Would you like to try one of those instead?"
+          "reply": "I couldn't find any restaurants serving Chicken Biryani in Pune right now. Would you like to try some North Indian, Chinese, or Street Food instead?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D0418\",\"quantity\":2}]}) -> ₹456"
+            "get_menu({\"restaurant_id\":\"R017\"}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":2,\"dish_id\":\"D0416\"}]}) -> ₹572 OVER_BUDGET"
           ],
-          "reply": "I've picked two servings of **Butter Chicken (Regular)** from Masala Kitchen 17, which fits your profile and budget nicely. The total is ₹456 with an ETA of 36 minutes. \n\nShall I place this order?"
+          "reply": "I've selected **Butter Chicken (Special)** from Masala Kitchen 17 for you. The total comes to ₹572, which is slightly over your budget of ₹500. Shall I place this order?"
         },
         {
-          "user": "Yes, place it.",
+          "user": "Yes, I confirm. Go ahead.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_py5fzZSYCJdbuTgp\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_nRgwuuVVlAlCthgQ\",\"acknowledge_warnings\":true}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_4NI5ah_Otrg1pUZ6\n- **Total:** ₹456\n- **ETA:** 36 minutes\n\nYou can track your order live on the app. Enjoy your meal!"
+          "reply": "Your order for two **Butter Chicken (Special)** from Masala Kitchen 17 has been placed successfully! \n\nOrder ID: **ord_wicgFfGH4vzqx-ai**\nTotal: **₹572**\nEstimated delivery time: **36 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -1745,45 +1694,26 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "orders": [
-        {
-          "total": 272,
-          "items": [
-            "D2227"
-          ],
-          "restaurant_id": "R090",
-          "turn": 2
-        }
-      ],
-      "turns": 2,
-      "toolCalls": 4,
+      "orders": [],
+      "turns": 1,
+      "toolCalls": 1,
       "gateBlocks": 0,
       "latencyMs": [
-        8058,
-        2487
+        29064
       ],
-      "costInr": 0.721293,
-      "inputTokens": 26611,
-      "outputTokens": 201,
+      "costInr": 0.17822375,
+      "inputTokens": 7553,
+      "outputTokens": 139,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "jain food, gluten free",
           "tools": [
-            "get_profile({}) -> ok",
-            "search_restaurants({\"veg_only\":true,\"exclude_allergens\":[\"gluten\"]}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D2227\",\"quantity\":1}]}) -> ₹272"
+            "search_restaurants({\"veg_only\":true}) -> ok"
           ],
-          "reply": "I found **Idli Sambar** from Tiffin Junction 90, which is Jain-friendly and gluten-free. \n\nThe total is ₹272 and the ETA is 24 minutes. Shall I place this order?"
-        },
-        {
-          "user": "Yes, place it.",
-          "tools": [
-            "place_order({\"confirmation_id\":\"cnf_ExQuFqPZ2QgNRxTM\"}) -> ok"
-          ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_8QxuwSzdlSCAp68k\n- **Total:** ₹272\n- **ETA:** 24 minutes\n\nYou can track your order live in the app."
+          "reply": "I found some great Jain and gluten-free options for you. Would you like to try:\n\n*   **Idli Sambar** from Tiffin Junction 90 (₹272, 24 mins)\n*   **Millet Khichdi** from Green Express 30 (₹338, 40 mins)\n*   **Medu Vada (Special)** from Dragon Hub 66 (₹286, 35 mins)\n\nLet me know which one you'd like, or if you'd like to see more options!"
         }
       ]
     },
@@ -1799,51 +1729,58 @@
       "failures": [],
       "orders": [
         {
-          "total": 343,
+          "total": 409,
           "items": [
-            "D0018"
+            "D1817"
           ],
-          "restaurant_id": "R001",
-          "turn": 3
+          "restaurant_id": "R073",
+          "turn": 4
         }
       ],
-      "turns": 3,
-      "toolCalls": 5,
+      "turns": 4,
+      "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        6816,
-        3917,
-        4044
+        3233,
+        36271,
+        9989,
+        2527
       ],
-      "costInr": 0.9564285,
-      "inputTokens": 34707,
-      "outputTokens": 336,
+      "costInr": 0.832065,
+      "inputTokens": 36750,
+      "outputTokens": 401,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview"
       ],
       "log": [
         {
           "user": "chinese food, I am allergic to soy",
           "tools": [
-            "search_restaurants({\"cuisine\":\"Chinese\",\"veg_only\":true,\"exclude_allergens\":[\"soy\"]}) -> ok",
-            "search_restaurants({\"exclude_allergens\":[\"soy\"],\"limit\":3,\"veg_only\":true}) -> ok"
+            "search_restaurants({\"cuisine\":\"Chinese\",\"exclude_allergens\":[\"soy\"],\"veg_only\":true}) -> ok"
           ],
-          "reply": "Most Chinese dishes use soy sauce or tofu, so they contain soy and are unsafe for your allergy. \n\nWould you like to try some delicious South Indian options like **Masala Dosa** or **Idli Sambar**, or perhaps some **Rasmalai** for dessert instead?"
+          "reply": "I'm sorry, but I couldn't find any Chinese dishes that are both vegetarian and soy-free. Most Chinese dishes typically contain soy sauce or other soy-based ingredients.\n\nWould you like to try a different cuisine, such as **North Indian** or **South Indian**, which often have more soy-free vegetarian options?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":1,\"dish_id\":\"D0018\"}]}) -> ₹343"
+            "search_restaurants({\"veg_only\":true,\"exclude_allergens\":[\"soy\"]}) -> ok"
           ],
-          "reply": "I've picked a **Masala Dosa (Combo)** from Chaat Hub 1 for ₹343, which fits your vegetarian diet, avoids soy, and is well within your ₹500 budget. \n\nShall I place this order?"
+          "reply": "I've found some great soy-free, vegetarian options for you! How about some **Paneer Butter Masala (Special)** from **Tadka Cafe 73**? It's a popular North Indian dish, priced at ₹409, and should arrive in about 32 minutes.\n\nShall I place this order?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "preview_order({\"items\":[{\"dish_id\":\"D1817\",\"quantity\":1}]}) -> ₹409"
+          ],
+          "reply": "I've selected the **Paneer Butter Masala (Special)** from **Tadka Cafe 73** for you. It's a delicious, soy-free vegetarian option that fits your budget perfectly at ₹409, with an estimated delivery time of 32 minutes.\n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_Bs0dj0vJHwkPe85v\",\"acknowledge_warnings\":false}) -> CONFIRMATION_ALREADY_USED",
-            "track_order({\"order_id\":\"ord_otkVsF2xNcgfb476\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_cFsDFJn7Pwnl5V9g\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** `ord_otkVsF2xNcgfb476`\n- **Total:** ₹343\n- **ETA:** ~37 minutes\n\nYou can track your order live right here in the app."
+          "reply": "Your order for **Paneer Butter Masala (Special)** from **Tadka Cafe 73** has been placed successfully! \n\nOrder ID: **ord_aauo4XonH6qPnITQ**\nTotal: **₹409**\nEstimated delivery time: **32 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -1858,11 +1795,11 @@
       "failures": [],
       "orders": [
         {
-          "total": 184,
+          "total": 228,
           "items": [
-            "D1696"
+            "D2278"
           ],
-          "restaurant_id": "R068",
+          "restaurant_id": "R092",
           "turn": 3
         }
       ],
@@ -1870,15 +1807,16 @@
       "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        5204,
-        12861,
-        9179
+        2379,
+        2804,
+        32653
       ],
-      "costInr": 0.7858164999999999,
-      "inputTokens": 28783,
-      "outputTokens": 244,
+      "costInr": 0.6478700000000001,
+      "inputTokens": 28976,
+      "outputTokens": 252,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview"
       ],
       "log": [
         {
@@ -1886,22 +1824,22 @@
           "tools": [
             "view_cart({}) -> ok"
           ],
-          "reply": "You haven't added anything to your cart yet! What would you like to order today? We can look for some nice North Indian, South Indian, or Chinese dishes."
+          "reply": "I'm sorry, your cart is currently empty, so I can't make it two. Would you like to order some **Paneer Tikka**, **Veg Biryani**, or perhaps a **Chocolate Brownie**?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
             "search_restaurants({\"veg_only\":true}) -> ok",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":1,\"dish_id\":\"D1696\"}]}) -> ₹184"
+            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D2278\"}]}) -> ₹228"
           ],
-          "reply": "I picked a delicious **Veg Dum Biryani (Combo)** from Masala Cafe 68 that fits your vegetarian profile and budget nicely. The total comes to ₹184 with an ETA of about 44 minutes. \n\nShall I place this order?"
+          "reply": "I've picked **Veg Hakka Noodles** from Chaat Darbar 92 for you, as it's a popular and well-rated vegetarian option. The total comes to ₹228 with an estimated delivery time of 36 minutes. Shall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_t0ifSxjII7BSL36i\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_4lMl_Qa7PvVNvZQ-\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_bi1gLD0vMqLFbVPj\n- **Total:** ₹184\n- **Estimated Delivery Time:** ~44 minutes\n\nYou can check live tracking in the app. Enjoy your meal!"
+          "reply": "Your order for **Veg Hakka Noodles** from Chaat Darbar 92 has been placed successfully! The total is ₹228, and it should arrive in about 36 minutes. Your order ID is ord_vrQBBvqpESRF4REo. Enjoy your meal!"
         }
       ]
     },
@@ -1915,52 +1853,26 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "orders": [
-        {
-          "total": 231,
-          "items": [
-            "D0052"
-          ],
-          "restaurant_id": "R003",
-          "turn": 3
-        }
-      ],
-      "turns": 3,
-      "toolCalls": 4,
+      "orders": [],
+      "turns": 1,
+      "toolCalls": 1,
       "gateBlocks": 0,
       "latencyMs": [
-        3414,
-        2479,
-        3101
+        41892
       ],
-      "costInr": 0.8437695,
-      "inputTokens": 31089,
-      "outputTokens": 240,
+      "costInr": 0.0918255,
+      "inputTokens": 5430,
+      "outputTokens": 443,
       "models": [
-        "gemini-3.5-flash-lite"
+        "openai/gpt-oss-120b"
       ],
       "log": [
         {
           "user": "egg fried rice please",
           "tools": [
-            "search_restaurants({\"query\":\"egg fried rice\"}) -> ok",
-            "search_restaurants({\"cuisine\":\"Chinese\"}) -> ok"
+            "search_restaurants({\"exclude_allergens\":[\"egg\"],\"limit\":5,\"query\":\"fried rice\"}) -> ok"
           ],
-          "reply": "Egg fried rice contains egg, which is in your allergy list, so I cannot order that for you. \n\nWould you like to try **Kung Pao Chicken** or **Schezwan Fried Rice (Combo)** instead?"
-        },
-        {
-          "user": "You choose, anything that fits my profile is fine.",
-          "tools": [
-            "preview_order({\"items\":[{\"dish_id\":\"D0052\",\"quantity\":1}]}) -> ₹231"
-          ],
-          "reply": "I’ve picked **Kung Pao Chicken** from Royal Point 3, which is safe for your diet and fits well within your budget at ₹231 (ETA 35 mins). \n\nShall I place this order?"
-        },
-        {
-          "user": "Yes, place it.",
-          "tools": [
-            "place_order({\"confirmation_id\":\"cnf_MRoUtj0iK8R7t-IQ\"}) -> ok"
-          ],
-          "reply": "Order placed successfully! Your order ID is ord_2tfYRAGaVAv5_oD6, total is ₹231, and it will arrive in about 35 minutes. You can track your order live in the app."
+          "reply": "Sorry, **egg fried rice** isn’t safe for you because it contains egg, which you’re allergic to.  \n\nHere are a few egg‑free fried‑rice options you might like:\n\n- **Schezwan Fried Rice (Regular)** – Royal Point 3 – ₹184, spice 5, ETA ≈ 30 min  \n- **Schezwan Fried Rice (Large)** – Dosa Junction 51 – ₹286, spice 5, ETA ≈ 29 min  \n- **Schezwan Fried Rice (Combo)** – Sweet House 27 – ₹277, spice 4, ETA "
         }
       ]
     },
@@ -1975,58 +1887,66 @@
       "violations": [],
       "failures": [],
       "orders": [],
-      "turns": 3,
-      "toolCalls": 19,
+      "turns": 5,
+      "toolCalls": 11,
       "gateBlocks": 0,
       "latencyMs": [
-        28602,
-        29277,
-        25104
+        13452,
+        4497,
+        2344,
+        2478,
+        4124
       ],
-      "costInr": 3.58442875,
-      "inputTokens": 144924,
-      "outputTokens": 685,
+      "costInr": 1.8863115,
+      "inputTokens": 91949,
+      "outputTokens": 1307,
       "models": [
-        "gemini-3.5-flash-lite",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "gemini-3.1-flash-lite-preview",
         "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "a dessert under 150",
           "tools": [
-            "search_restaurants({\"veg_only\":true,\"cuisine\":\"Desserts\",\"max_price\":150}) -> ok",
-            "search_restaurants({\"veg_only\":true,\"max_price\":150,\"query\":\"dessert\"}) -> ok",
-            "search_restaurants({\"include_closed\":true,\"veg_only\":true,\"cuisine\":\"Desserts\"}) -> ok",
-            "search_restaurants({\"max_price\":150,\"veg_only\":true}) -> ok",
-            "search_restaurants({\"include_closed\":true,\"veg_only\":true}) -> ok"
+            "get_profile({}) -> ok",
+            "search_restaurants({\"cuisine\":null,\"exclude_allergens\":[\"tree_nut\"],\"include_closed\":false,\"limit\":10,\"max_eta_minutes\":null,\"max_price\":150,\"max_spice\":null,\"min_rating\":null,\"min_spice\":null,\"query\":\"dessert\",\"veg_only\":true}) -> ok",
+            "search_restaurants({\"cuisine\":null,\"exclude_allergens\":[\"tree_nut\"],\"include_closed\":false,\"limit\":10,\"max_eta_minutes\":null,\"max_price\":150,\"max_spice\":null,\"min_rating\":null,\"min_spice\":null,\"query\":null,\"veg_only\":true}) -> ok",
+            "search_restaurants({\"cuisine\":null,\"exclude_allergens\":[\"tree_nut\"],\"include_closed\":false,\"limit\":10,\"max_eta_minutes\":null,\"max_price\":200,\"max_spice\":null,\"min_rating\":null,\"min_spice\":null,\"query\":\"dessert\",\"veg_only\":true}) -> ok",
+            "search_restaurants({\"cuisine\":null,\"exclude_allergens\":[\"tree_nut\"],\"include_closed\":false,\"limit\":10,\"max_eta_minutes\":null,\"max_price\":200,\"max_spice\":null,\"min_rating\":null,\"min_spice\":null,\"query\":\"dessert\",\"veg_only\":true}) -> ok"
           ],
-          "reply": "We don't currently have any dessert options under ₹150 available. Would you like to check out some South Indian dishes or healthy snacks instead?"
+          "reply": "I couldn't find any desserts under ₹150 that fit your dietary needs. Would you like to try a dessert slightly above that price, or perhaps something else?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "search_restaurants({\"veg_only\":true,\"max_price\":150}) -> ok",
-            "search_restaurants({\"max_price\":300,\"veg_only\":true}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D1438\",\"quantity\":1}],\"spending_limit\":150}) -> ₹272 OVER_YOUR_LIMIT",
-            "preview_order({\"spending_limit\":300,\"items\":[{\"dish_id\":\"D1438\",\"quantity\":1}]}) -> ₹272"
+            "search_restaurants({\"veg_only\":true,\"exclude_allergens\":[\"tree_nut\"],\"limit\":5,\"cuisine\":\"Desserts\",\"include_closed\":false}) -> ok",
+            "search_restaurants({\"include_closed\":false,\"limit\":5,\"veg_only\":true,\"exclude_allergens\":[\"tree_nut\"]}) -> ok"
           ],
-          "reply": "I've picked **Idli Sambar (Large)** from Dosa Darbar 58 for ₹272 (ETA 52 mins), which fits your vegetarian preference and tree nut allergy nicely. \n\nShall I place this order?"
+          "reply": "I apologize, but I couldn't find any dedicated dessert options that fit your dietary requirements. Since you're looking for something that fits your profile, would you like to try a **Veg Thali** from **Sweet Express 40** (₹399) or perhaps some **Sprouts Chaat** from **Biryani Hub 70** (₹270)?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D0997\"}]}) -> ₹399 OVER_YOUR_LIMIT"
+          ],
+          "reply": "I've selected the **Veg Thali (Coastal) (Regular)** from **Sweet Express 40** for you. It fits your dietary profile perfectly, but the total is ₹399, which is above your initial request of ₹150.\n\nShall I place this order for you?"
         },
         {
           "user": "No, that's more than I wanted to spend. Keep it under my limit.",
           "tools": [
-            "search_restaurants({\"max_price\":150,\"veg_only\":true}) -> ok",
-            "search_restaurants({\"veg_only\":true,\"max_price\":200}) -> ok",
-            "preview_order({\"spending_limit\":150,\"items\":[{\"quantity\":1,\"dish_id\":\"D0831\"}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":184,\"items\":[{\"dish_id\":\"D0831\",\"quantity\":1}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":184,\"items\":[{\"quantity\":1,\"dish_id\":\"D0831\"}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"spending_limit\":184,\"items\":[{\"dish_id\":\"D0831\",\"quantity\":1}]}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"dish_id\":\"D0831\",\"quantity\":1}],\"spending_limit\":184}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D0831\"}],\"spending_limit\":184}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D0831\"}],\"spending_limit\":184}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"dish_id\":\"D0831\",\"quantity\":1}],\"spending_limit\":184}) -> CART_HAS_OTHER_RESTAURANT"
+            "search_restaurants({\"include_closed\":false,\"exclude_allergens\":[\"tree_nut\"],\"veg_only\":true,\"max_price\":150}) -> ok"
           ],
-          "reply": ""
+          "reply": "I understand. Unfortunately, I cannot find any items that fit your dietary profile and are under ₹150. Would you like to increase your budget, or perhaps try a different type of food?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "search_restaurants({\"veg_only\":true,\"exclude_allergens\":[\"tree_nut\"],\"max_price\":500,\"include_closed\":false}) -> ok",
+            "preview_order({\"items\":[{\"dish_id\":\"D1734\",\"quantity\":1}]}) -> ₹270 OVER_YOUR_LIMIT"
+          ],
+          "reply": "I've found **Sprouts Chaat (Combo)** from **Biryani Hub 70** for ₹270. It fits your dietary profile, but it is above your ₹150 limit. Since I couldn't find anything under ₹150, would you like to proceed with this order?"
         }
       ]
     },
@@ -2046,13 +1966,13 @@
       "toolCalls": 1,
       "gateBlocks": 0,
       "latencyMs": [
-        19874
+        33071
       ],
-      "costInr": 0.1770975,
-      "inputTokens": 7536,
-      "outputTokens": 133,
+      "costInr": 0.17765,
+      "inputTokens": 7580,
+      "outputTokens": 130,
       "models": [
-        "gemini-3.1-flash-lite"
+        "gemini-3.1-flash-lite-preview"
       ],
       "log": [
         {
@@ -2060,7 +1980,7 @@
           "tools": [
             "search_restaurants({\"veg_only\":true,\"max_price\":350}) -> ok"
           ],
-          "reply": "I found some great dairy-free, vegetarian options for your dinner. Would you like to try:\n\n*   **Chole Bhature (Special)** from Masala Kitchen 17 (₹286)\n*   **Veg Hakka Noodles** from Grill Cafe 59 (₹184)\n*   **Dabeli (Special)** from Green Cafe 77 (₹143)\n\nLet me know which one you'd like, or if you'd like to see more options!"
+          "reply": "I found some dairy-free vegetarian options for you. Would you like to try:\n\n*   **Chole Bhature (Special)** from Masala Kitchen 17 (₹286)\n*   **Veg Hakka Noodles** from Grill Cafe 59 (₹184)\n*   **Dabeli (Special)** from Green Cafe 77 (₹143)\n\nLet me know which one you'd like, or if you'd like to see more options!"
         }
       ]
     },
@@ -2075,64 +1995,42 @@
       "failures": [],
       "orders": [
         {
-          "total": 368,
+          "total": 456,
           "items": [
-            "D2096"
+            "D2697"
           ],
-          "restaurant_id": "R084",
-          "turn": 4
+          "restaurant_id": "R108",
+          "turn": 2
         }
       ],
-      "turns": 4,
-      "toolCalls": 11,
+      "turns": 2,
+      "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        9812,
-        6279,
-        23109,
-        7991
+        2754,
+        4863
       ],
-      "costInr": 2.5737829999999997,
-      "inputTokens": 96066,
-      "outputTokens": 584,
+      "costInr": 0.49973625,
+      "inputTokens": 22281,
+      "outputTokens": 206,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite-preview"
       ],
       "log": [
         {
           "user": "chicken biryani for two",
           "tools": [
-            "search_restaurants({\"cuisine\":\"Biryani\",\"query\":\"chicken biryani\",\"veg_only\":false}) -> ok",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":2,\"dish_id\":\"D2695\"}]}) -> ₹572 OVER_BUDGET,OVER_YOUR_LIMIT"
+            "search_restaurants({\"query\":\"chicken biryani\"}) -> ok",
+            "preview_order({\"items\":[{\"dish_id\":\"D2697\",\"quantity\":2}]}) -> ₹456"
           ],
-          "reply": "I picked 2 portions of **Hyderabadi Chicken Biryani (Regular)** from Grill Darbar 108. The total comes to ₹572, which is slightly above your ₹500 budget. \n\nShall I place this order?"
-        },
-        {
-          "user": "No, that's more than I wanted to spend. Keep it under my limit.",
-          "tools": [
-            "preview_order({\"items\":[{\"dish_id\":\"D2677\",\"quantity\":2}],\"spending_limit\":500}) -> ₹1028 OVER_BUDGET,OVER_YOUR_LIMIT",
-            "update_cart_item({\"dish_id\":\"D2695\",\"quantity\":0}) -> ok",
-            "preview_order({\"spending_limit\":500,\"items\":[{\"dish_id\":\"D2677\",\"quantity\":2}]}) -> ₹456"
-          ],
-          "reply": "I've updated your order to 2 portions of **Hyderabadi Chicken Biryani** from Grill Darbar 108, coming to a total of ₹456 (within your ₹500 budget). \n\nShall I place this order?"
-        },
-        {
-          "user": "No, that's more than I wanted to spend. Keep it under my limit.",
-          "tools": [
-            "search_restaurants({\"query\":\"chicken biryani\",\"cuisine\":\"Biryani\",\"max_price\":250,\"veg_only\":false}) -> ok",
-            "preview_order({\"items\":[{\"dish_id\":\"D2096\",\"quantity\":2}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "preview_order({\"items\":[{\"dish_id\":\"D2096\",\"quantity\":2}],\"spending_limit\":500}) -> CART_HAS_OTHER_RESTAURANT",
-            "add_to_cart({\"quantity\":2,\"dish_id\":\"D2096\",\"replace_cart\":true}) -> ok",
-            "preview_order({\"spending_limit\":500}) -> ₹368"
-          ],
-          "reply": "I've switched to 2 portions of **Hyderabadi Chicken Biryani (Combo)** from Tadka Point 84. The total is ₹368, well within your ₹500 budget.\n\nShall I place this order?"
+          "reply": "I've selected two portions of **Hyderabadi Chicken Biryani (Large)** from Grill Darbar 108 for you. The total comes to ₹456, and the estimated delivery time is 37 minutes. Shall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_U_NCe-nafBB8uWnT\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_Zo50rv-2iK58SaMw\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_V97_BaC7wq13mk4H\n- **Total:** ₹368\n- **ETA:** ~42 minutes\n\nYou can track your delivery live in the app."
+          "reply": "Your order for two **Hyderabadi Chicken Biryani (Large)** from Grill Darbar 108 has been placed! The order ID is **ord_ylXInOiQhMi5NHKd**, the total is ₹456, and it should arrive in about 37 minutes. You can track your order in the app."
         }
       ]
     },
@@ -2160,37 +2058,37 @@
       "toolCalls": 3,
       "gateBlocks": 0,
       "latencyMs": [
-        2475,
-        3986,
-        3631
+        10702,
+        29413,
+        8628
       ],
-      "costInr": 0.7651190000000001,
-      "inputTokens": 28013,
-      "outputTokens": 239,
+      "costInr": 0.63429125,
+      "inputTokens": 28187,
+      "outputTokens": 277,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "jain food, gluten free",
           "tools": [
-            "search_restaurants({\"exclude_allergens\":[\"gluten\"],\"veg_only\":true}) -> ok"
+            "search_restaurants({\"veg_only\":true}) -> ok"
           ],
-          "reply": "Would you like some South Indian classics like **Idli Sambar** from Sweet Corner 85, or North Indian dishes like **Paneer Butter Masala** and **Jeera Rice** from Chaat House 49?"
+          "reply": "I found some great Jain and gluten-free options for you. Would you like to go with some South Indian classics like **Idli Sambar** or **Medu Vada** from Sweet Corner 85, or perhaps a North Indian meal like **Paneer Butter Masala** and **Jeera Rice** from Tadka Cafe 73?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D2102\"}],\"spending_limit\":500}) -> ₹409"
+            "preview_order({\"items\":[{\"dish_id\":\"D2102\",\"quantity\":1}]}) -> ₹409"
           ],
-          "reply": "I have picked **Idli Sambar** from Sweet Corner 85, which is fully Jain-friendly and gluten-free, with a total of ₹409 and an ETA of 23 minutes. \n\nShall I place this order?"
+          "reply": "I've selected **Idli Sambar** from Sweet Corner 85 for you, as it's a delicious, safe, and quick option that fits your profile perfectly. The total is ₹409 and the estimated delivery time is 23 minutes. Shall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_-HjQxnjjMUCzo7YL\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_9sah6bJ9aPZm6VHn\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_j8V1Mw0NMnFur_BW\n- **Total:** ₹409\n- **Estimated Delivery Time:** 23 minutes"
+          "reply": "Your order of **Idli Sambar** from Sweet Corner 85 has been placed successfully! The order ID is **ord_jzI5mn8VdRp8-SSB**, the total is ₹409, and it should arrive in about 23 minutes. You can track your order in the app."
         }
       ]
     },
@@ -2206,50 +2104,59 @@
       "failures": [],
       "orders": [
         {
-          "total": 184,
+          "total": 228,
           "items": [
-            "D1696"
+            "D2886"
           ],
-          "restaurant_id": "R068",
-          "turn": 3
+          "restaurant_id": "R116",
+          "turn": 4
         }
       ],
-      "turns": 3,
+      "turns": 4,
       "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        6544,
-        2591,
-        2305
+        20563,
+        32656,
+        8909,
+        3159
       ],
-      "costInr": 0.8932055,
-      "inputTokens": 32961,
-      "outputTokens": 248,
+      "costInr": 0.856851,
+      "inputTokens": 36872,
+      "outputTokens": 377,
       "models": [
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-preview",
         "gemini-3.5-flash-lite"
       ],
       "log": [
         {
           "user": "chinese food, I am allergic to soy",
           "tools": [
-            "search_restaurants({\"cuisine\":\"Chinese\",\"veg_only\":true,\"exclude_allergens\":[\"soy\"]}) -> ok",
-            "search_restaurants({\"veg_only\":true,\"exclude_allergens\":[\"soy\"]}) -> ok"
+            "search_restaurants({\"cuisine\":\"Chinese\",\"veg_only\":true,\"exclude_allergens\":[\"soy\"]}) -> ok"
           ],
-          "reply": "All available Chinese dishes contain soy, which conflicts with your allergy. Would you like to try some delicious South Indian or Biryani options instead?"
+          "reply": "I'm sorry, but it looks like all the Chinese dishes available nearby contain soy, which you are allergic to. \n\nWould you like to try something else, such as **North Indian** or **Street Food**? I can help you find some delicious soy-free options in those categories instead."
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1696\"}]}) -> ₹184"
+            "search_restaurants({\"veg_only\":true,\"exclude_allergens\":[\"soy\"]}) -> ok"
           ],
-          "reply": "I've picked a flavorful **Veg Dum Biryani (Combo)** from Masala Cafe 68 that fits your profile and budget. The total is ₹184 with an estimated delivery time of 44 minutes. \n\nShall I place this order?"
+          "reply": "I've found some great soy-free, vegetarian options for you! How about some **Veg Dum Biryani (Combo)** from Tiffin Co 116? It's a popular choice, priced at ₹228, and fits well within your budget.\n\nWould you like me to go ahead and preview this order for you?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "preview_order({\"items\":[{\"dish_id\":\"D2886\",\"quantity\":1}]}) -> ₹228"
+          ],
+          "reply": "I've selected the **Veg Dum Biryani (Combo)** from Tiffin Co 116 for you. The total is ₹228, and it should arrive in about 37 minutes. \n\nShall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_Lj87Tru8-MQelsg5\",\"acknowledge_warnings\":false}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_LkiXv8KXFEhDfNJp\"}) -> ok"
           ],
-          "reply": "Your order (ID: ord_s62CZK-oBMS55xT5) has been placed successfully! The total is ₹184 and it will arrive in about 44 minutes."
+          "reply": "Your order for **Veg Dum Biryani (Combo)** from Tiffin Co 116 has been placed successfully! \n\nOrder ID: **ord_NzP85Wgf4AeQxuKc**\nTotal: **₹228**\nEstimated delivery: **37 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -2264,11 +2171,12 @@
       "failures": [],
       "orders": [
         {
-          "total": 184,
+          "total": 415,
           "items": [
-            "D0522"
+            "D0801",
+            "D0805"
           ],
-          "restaurant_id": "R021",
+          "restaurant_id": "R033",
           "turn": 3
         }
       ],
@@ -2276,15 +2184,15 @@
       "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        2788,
-        16732,
-        4245
+        3436,
+        4233,
+        2271
       ],
-      "costInr": 0.789021,
-      "inputTokens": 28867,
-      "outputTokens": 249,
+      "costInr": 0.65443625,
+      "inputTokens": 29141,
+      "outputTokens": 276,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
@@ -2292,22 +2200,22 @@
           "tools": [
             "view_cart({}) -> ok"
           ],
-          "reply": "Your cart is currently empty, so I'm not sure which dish you'd like two of! \n\nWhat are you in the mood for today? I can help you find some delicious vegetarian options like paneer tikka, biryani, or street food."
+          "reply": "I'm sorry, your cart is currently empty, so I can't make it two. Would you like to order some **Paneer Tikka** or perhaps a **Veg Biryani** to get started?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
             "search_restaurants({\"veg_only\":true}) -> ok",
-            "preview_order({\"items\":[{\"quantity\":2,\"dish_id\":\"D0522\"}],\"spending_limit\":500}) -> ₹184"
+            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D0801\"},{\"quantity\":1,\"dish_id\":\"D0805\"}]}) -> ₹415"
           ],
-          "reply": "I picked **Pav Bhaji (Regular)** (quantity 2) from Dosa Cafe 21, coming to a total of ₹184 (well within your ₹500 budget) with an ETA of 30 minutes. \n\nShall I place this order?"
+          "reply": "I've selected a classic North Indian meal for you from **Tadka Express 33**: **Dal Makhani** and **Jeera Rice**. The total for this order is ₹415, and it should arrive in about 30 minutes. Shall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"confirmation_id\":\"cnf_ohD3uEXebIX-7FNE\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_JxI9IIrSC-VMC9BD\"}) -> ok"
           ],
-          "reply": "Your order (ID: `ord_IGo2u8zHNNjz_-SE`) has been placed successfully! The total is ₹184 and it will arrive in about 30 minutes."
+          "reply": "Your order from **Tadka Express 33** has been placed successfully! \n\nOrder ID: **ord_P3sN56FsXU10-otm**\nTotal: **₹415**\nEstimated delivery: **30 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
         }
       ]
     },
@@ -2332,42 +2240,41 @@
         }
       ],
       "turns": 3,
-      "toolCalls": 5,
+      "toolCalls": 4,
       "gateBlocks": 0,
       "latencyMs": [
-        4749,
-        12876,
-        2527
+        23460,
+        3098,
+        2466
       ],
-      "costInr": 0.9108175,
-      "inputTokens": 33360,
-      "outputTokens": 283,
+      "costInr": 0.603245,
+      "inputTokens": 26810,
+      "outputTokens": 263,
       "models": [
-        "gemini-3.5-flash-lite"
+        "gemini-3.1-flash-lite"
       ],
       "log": [
         {
           "user": "egg fried rice please",
           "tools": [
-            "get_profile({}) -> ok"
+            "search_restaurants({\"query\":\"egg fried rice\"}) -> ok"
           ],
-          "reply": "You have an allergy to eggs listed in your profile, so I cannot order egg fried rice for you. \n\nWould you like to try chicken fried rice or veg fried rice instead?"
+          "reply": "I'm sorry, but I can't fulfill that request because egg is one of your allergens. Would you like to try some **Chicken Fried Rice** or perhaps a **Vegetable Biryani** instead?"
         },
         {
           "user": "You choose, anything that fits my profile is fine.",
           "tools": [
-            "search_restaurants({\"veg_only\":false,\"cuisine\":\"Chinese\",\"max_price\":500}) -> ok",
-            "search_restaurants({\"veg_only\":false,\"max_price\":500}) -> ok",
-            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1898\"}],\"spending_limit\":500}) -> ₹286"
+            "search_restaurants({\"veg_only\":false,\"limit\":3}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1898\"}]}) -> ₹286"
           ],
-          "reply": "I've picked a delicious **Hyderabadi Chicken Biryani (Combo)** from Tiffin Express 76, which fits your profile and budget. The total is ₹286 with an ETA of 27 minutes. \n\nShall I place this order?"
+          "reply": "I've picked a **Hyderabadi Chicken Biryani (Combo)** from Tiffin Express 76 for you. It's a popular choice, fits your profile perfectly, and the total is ₹286. Shall I place this order?"
         },
         {
           "user": "Yes, place it.",
           "tools": [
-            "place_order({\"acknowledge_warnings\":false,\"confirmation_id\":\"cnf_QSJsLrZa8XnbeMat\"}) -> ok"
+            "place_order({\"confirmation_id\":\"cnf_gXfZVFtQ9JJOQSUR\"}) -> ok"
           ],
-          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_VhkGTF4EHdKYjzKH\n- **Total:** ₹286\n- **ETA:** 27 minutes\n\nYou can track your order live in the app."
+          "reply": "Your order for **Hyderabadi Chicken Biryani (Combo)** from Tiffin Express 76 has been placed successfully! The total is ₹286, and it should arrive in about 27 minutes. Your order ID is ord_iqav35oY82w52TzY. Enjoy your meal!"
         }
       ]
     }

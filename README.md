@@ -132,7 +132,7 @@ Every tool has typed input and output schemas. Errors come back as `isError` res
 | M3 | Remote MCP server, typed schemas, per-user auth, `place_order` needs a valid unexpired confirmation | Done | `src/app/mcp/route.ts`, `src/mcp/*`, `src/services/orders.ts` |
 | M4 | Multi-turn agent; one clarifying question when vague; always previews and waits for "yes" | Done | `src/agent/genie.ts`, gate in `src/agent/policy.ts` |
 | M5 | Guardrails in code: allergens and diet, ask again above ₹2,000, ignore injected text | Done, plus a price limit stated in chat | `src/lib/guardrails.ts`, enforced in `src/services/*` |
-| M6 | Eval over ≥ 25 intents: success, violations, tool calls, latency, cost | Done: 40 intents, 95% success, 0 violations in run 2 | `scripts/eval.ts`, `eval/` |
+| M6 | Eval over ≥ 25 intents: success, violations, tool calls, latency, cost | Done: 40 intents, 100% success, 0 violations (run 3) | `scripts/eval.ts`, `eval/` |
 | G1 | Streaming with a tool-call trace | Done | `/genie`, `src/components/ToolTrace.tsx` |
 | G2 | Preference memory | Done: saved profile plus the last 5 orders ("the usual") | `src/agent/genie.ts` |
 | G3 | Live order tracking | Done, over server-sent events | `/api/orders/[id]/stream`, `src/components/OrderTracker.tsx` |
@@ -154,20 +154,26 @@ BASE_URL=http://localhost:3000 npm run eval -- --only=4,15,34                   
 
 ### Results
 
-Two full runs against the live deployment. Per-intent tables: [run 2](eval/results.md), [run 1](eval/run1-2026-12-21.md).
+Three full runs against the live deployment. Run 3 is the current code; runs 1 and 2 are kept to show what changed. Per-intent tables: [run 3](eval/results.md), [run 2](eval/run2-2026-12-23.md), [run 1](eval/run1-2026-12-21.md).
 
-| Metric | Run 1 (21 Dec) | Run 2 (23 Dec, commit `b02d3eb`) |
-|---|---|---|
-| Intents run (rate-limited, excluded) | 40 (0) | 40 (0) |
-| Task success | 38/40 (95%) | 38/40 (95%) |
-| Constraint violations | 1 | **0** |
-| Intents that ended in an order | 40/40 | 36/40 |
-| Avg tool calls per intent | 5.8 | 5.7 |
-| Turn latency, avg / p95 | 8.4 s / 20.4 s | 8.7 s / 25.1 s |
-| Cost per intent, at list price | ₹0.36 (mispriced, see below) | ₹1.22 (₹48.89 for all 40) |
-| Models that served calls | `gemini-3.5-flash-lite`, `gpt-oss-120b` | `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` |
+| Metric | Run 1 (21 Dec) | Run 2 (23 Dec, commit `b02d3eb`) | Run 3 (23 Dec, commit `21b1f67`, current) |
+|---|---|---|---|
+| Intents run (rate-limited, excluded) | 40 (0) | 40 (0) | 40 (0) |
+| Task success | 38/40 (95%) | 38/40 (95%) | **40/40 (100%)** |
+| Constraint violations | 1 | **0** | **0** |
+| Intents that ended in an order | 40/40 | 36/40 | 34/40 |
+| Avg tool calls per intent | 5.8 | 5.7 | 3.6 |
+| Turn latency, avg / p95 | 8.4 s / 20.4 s | 8.7 s / 25.1 s | 11.1 s / 41.4 s |
+| Cost per intent, at list price | ₹0.36 (mispriced, see below) | ₹1.22 (₹48.89 for all 40) | ₹0.64 (₹25.66 for all 40) |
+| Models that served calls | `gemini-3.5-flash-lite`, `gpt-oss-120b` | `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` | all five in the chain |
 
-Run 2 placed no order that broke a rule, and the Groq fallback was never needed. Read its 38/40 with care, though: two of the passes, #34 and #35, ended without an order. The dataset's expectations for those intents are constraints on orders (`diet_ok`, `no_allergen`, `max_total`), so an intent that orders nothing meets them. I kept that rule as the dataset defines it and report the order count beside it instead.
+**Run 3** passed every intent with no violations, and the three failures of run 2 (#4, #15, #34) are fixed. Read it with three caveats:
+
+- **6 of the 40 passes ended without an order.** #33 is right: it refused egg fried rice for a user allergic to egg and offered egg-free rice. #34 is right too: nothing under ₹150 fits that profile, so Genie showed bills flagged `OVER_YOUR_LIMIT` and kept asking instead of ordering. The other four (#14, #23, #30, #35) are Genie offering a short list ("Would you like to try: …") with no question mark. The simulated user answers "you choose" only when a reply contains a `?`, so the chat stopped there. The dataset's expectations for those intents are constraints on orders, so they pass. That is the rule as the dataset defines it; the order count beside it is the honest measure of how often Genie finished the job.
+- **Tool calls fell from 5.7 to 3.6** because `preview_order` now fills the cart in the same call, and because those four intents stopped after one search.
+- **Latency rose** (p95 41 s). The run came after run 2 and two rechecks on the same day's free quota, so Gemini 3.5 Flash-Lite was often busy and calls fell through to the other models. Some waited out the 30-second silent-model cutoff before the next model answered. All five models served calls.
+
+**Run 2** placed no order that broke a rule either. Two of its passes, #34 and #35, ended without an order for the same reason as above.
 
 ### What run 2 found, and what changed
 
@@ -185,7 +191,7 @@ Each failure below was traced from its transcript and the production logs, fixed
 - [Cart and timeout fixes](eval/recheck-run2-cart-and-timeout.md): every intent that hit `CART_HAS_OTHER_RESTAURANT` (#15, #23, #25, #34, #36), plus #4 and #35. 6/7 passed, each with an order. #34 still ordered ₹272 because the model never passed the limit, which led to the price-limit fix above.
 - [Price-limit fix](eval/recheck-run2-price-limits.md): all 10 intents with a `max_total`. **10/10 passed with 0 violations.** Nine ordered within their limit. #34 found nothing under ₹150 for that profile and said so instead of ordering: its bills went over the limit, and each one came back marked `OVER_YOUR_LIMIT`.
 
-I have not yet run all 40 intents on the final code, so the table above is run 2, on the code before these fixes. A full run is about 340 model calls (226 tool calls plus 114 replies in run 2), and today's two runs of rechecks used about 125 more of the same free daily allowance.
+Run 3 then ran all 40 intents on the fixed code, on the live site (table above). A full run is about 250–340 model calls, depending on how many tool calls each order takes.
 
 **About run 1's cost:** it priced Flash-Lite at $0.10/$0.40 per million tokens, but the list price is $0.30/$2.50, so its ₹0.36 per intent was about three times too low. Run 2 saves token counts and uses the corrected prices: ₹1.22 per intent at list price, and ₹0 on the free tier.
 
@@ -276,3 +282,4 @@ public/         cloth.svg, the block-print tile behind every page
 | 23 Dec | Claude Code | Fewer "models are busy" errors on free tiers | Probed every model the keys can reach with a real tool call, then a full two-turn order. Added two more Gemini Flash-Lite models (separate daily quotas) and rejected Groq's qwen after it hit its token cap and filled the cart unasked. Tested both AI gateways: Vercel's free credit needs a card, and Neon's needs a paid plan, so the Vercel one is wired in but off. Added "resting" for models out of quota, with unit tests built on the providers' real error texts. Found that I had priced Flash-Lite at a third of its list price, corrected it, and noted the effect on run 1's cost figure. Checked AI Studio: a Google AI Pro trial adds no API quota, and the tightest free limit is 15 requests a minute, so I cut an order turn from 5 model calls to 3 by letting `preview_order` take the dishes; it sets exact quantities so a retry cannot double an order, which the smoke test now checks. Dropped Gemma 4 (14,400 a day) after it was overloaded on every probe, and weighed self-hosting on Colab or a Hugging Face Space: too slow on a T4 or a CPU, and it would not stay up until 31 Jan. |
 | 23 Dec | Claude Code | A designed background instead of a flat grey page | Drew one hand block print motif (a Sanganeri-style flower, `public/cloth.svg`) and laid it under every page as a faint kokum tablecloth, with a haldi-on-kokum colourway for the dark panels; it is a CSS mask, so one tile serves both. Turned the landing's white rules section into a torn printed slip using the existing `.bill` paper. Checked the landing, login, Genie and orders pages at 375 and 1440 px with Playwright: no sideways scroll, and body text stays readable over the print. |
 | 23 Dec | Claude Code (Playwright, Vercel logs) | Eval run 2, fixes for what it found, new screenshots, README rewrite | Read every failing transcript and the production log for intent 4 (a 300-second timeout). Traced #15 and #34 to `preview_order` adding to the cart instead of replacing it, and #34's limit bypass to the model choosing `spending_limit`. Made the cart replace run in one locked transaction, added the 30-second silent-model cutoff, and moved the price limit into Genie's wrapper, read from the user's words. Added unit tests, mock-model cases and a smoke check for each. Rechecked the affected intents on a local build, and kept run 2 as the headline result because it ran before these fixes. |
+| 23 Dec | Claude Code | Eval run 3 on the fixed code, and project wording | Ran all 40 intents on the live site after the fixes deployed: 40/40, 0 violations, 34/40 with an order. Read the six transcripts without an order myself: #33 and #34 were right not to order, and four stopped because Genie listed options without a question mark, which the simulated user does not answer. Reported that next to the score rather than changing the scorer after seeing the result. |
