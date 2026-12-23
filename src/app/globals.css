@@ -48,6 +48,36 @@ body {
   }
 }
 
+/*
+ * The tablecloth the bills sit on: a hand block print buti (public/cloth.svg), used as a mask so
+ * one tile prints in any ink. The page gets it in faint kokum, across the whole body. A dark section takes .cloth with its own ink, e.g. haldi on kokum-dark.
+ * In the components layer so utilities can still change --cloth-ink and --cloth-strength.
+ */
+@layer components {
+  :root {
+    --cloth-ink: var(--color-kokum);
+    --cloth-strength: 0.07;
+  }
+  .cloth {
+    position: relative;
+    isolation: isolate;
+  }
+  body::before,
+  .cloth::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--cloth-ink);
+    opacity: var(--cloth-strength);
+    mask: url(/cloth.svg) 0 0 / 96px 96px repeat;
+  }
+  body {
+    position: relative;
+  }
+}
+
 /* The bill: printed receipt paper with a torn, perforated top and bottom edge. */
 .bill {
   background: #fff;

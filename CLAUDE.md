@@ -89,6 +89,7 @@ The idea: an Indian restaurant bill. Genie's preview is a printed receipt with a
   - Figtree for body text;
   - Anek Latin at width 90 (`font-print`) for printed figures, bills and timestamps.
 - **Components:** reuse `.bill` (perforated paper), `.leader` (dotted leaders), `<Stamp>` and `<DietMark>`.
+- **Background:** the page is a block-printed tablecloth (`public/cloth.svg`, drawn by `body::before`). A dark panel takes `.cloth` with haldi ink (`[--cloth-ink:var(--color-haldi)] [--cloth-strength:0.12]`). Text and bills sit on it as they are; don't add a second pattern.
 - **Motion:** one orchestrated moment only, the landing replay. Respect reduced motion; don't add entrance animations elsewhere.
 - **Copy:**
   - plain words, sentence case;

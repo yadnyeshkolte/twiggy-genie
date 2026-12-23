@@ -65,7 +65,8 @@ export default function Home() {
           <Replay />
         </section>
 
-        <section className="border-y border-steel bg-white">
+        {/* A long printed slip lying on the cloth, torn top and bottom like the bill. */}
+        <section className="bill z-10">
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 py-20 lg:grid-cols-[1fr_1.3fr]">
             <div>
               <h2 className="font-display text-4xl leading-tight text-kokum sm:text-5xl">The house rules aren&apos;t up to the AI</h2>
@@ -90,7 +91,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="assistants" className="bg-kokum-dark text-white">
+        <section id="assistants" className="cloth bg-kokum-dark text-white [--cloth-ink:var(--color-haldi)] [--cloth-strength:0.12]">
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 py-20 lg:grid-cols-2">
             <div>
               <h2 className="font-display text-4xl leading-tight sm:text-5xl">Order from the AI you already use</h2>

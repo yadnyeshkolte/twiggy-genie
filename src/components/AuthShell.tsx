@@ -5,7 +5,7 @@ import { Stamp } from "./Stamp";
 export function AuthShell({ title, lede, children }: { title: string; lede: string; children: React.ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative hidden overflow-hidden bg-kokum-dark p-12 text-white lg:flex lg:flex-col">
+      <aside className="cloth hidden overflow-hidden bg-kokum-dark p-12 text-white [--cloth-ink:var(--color-haldi)] [--cloth-strength:0.12] lg:flex lg:flex-col">
         <div className="[&_a]:text-white [&_span_span]:text-haldi">
           <Wordmark />
         </div>
