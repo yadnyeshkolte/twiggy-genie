@@ -7,7 +7,7 @@ import type { User } from "@/db/schema";
 import { HIGH_VALUE_THRESHOLD } from "@/lib/guardrails";
 import { createTwiggyMcpServer } from "@/mcp/server";
 import { listOrders } from "@/services/orders";
-import { type GateMessage, checkPlaceOrder } from "./policy";
+import { type GateMessage, checkPlaceOrder, effectiveSpendingLimit, latestUserText, startingSpendingLimit } from "./policy";
 import { genieModel } from "./models";
 import { unenforceableAllergens } from "@/lib/guardrails";
 import { fullAddress } from "@/lib/geo";
@@ -37,17 +37,26 @@ function parseToolResult(r: CallToolResult): unknown {
   }
 }
 
-/** Expose the MCP tools to the model, with Genie's confirmation gate wrapped around place_order. */
+/**
+ * Expose the MCP tools to the model, with Genie's confirmation gate wrapped around place_order and the
+ * user's stated price limit kept on every preview_order (see effectiveSpendingLimit).
+ */
 async function agentTools(client: Client, messages: GateMessage[]): Promise<ToolSet> {
   const { tools } = await client.listTools();
   let previewedThisTurn = false;
+  let spendingLimit = startingSpendingLimit(messages);
   const set: ToolSet = {};
   for (const t of tools) {
     set[t.name] = dynamicTool({
       description: t.description,
       inputSchema: jsonSchema(t.inputSchema as Parameters<typeof jsonSchema>[0]),
       execute: async (input) => {
-        const args = (input ?? {}) as Record<string, unknown>;
+        const args = { ...((input ?? {}) as Record<string, unknown>) };
+        if (t.name === "preview_order") {
+          const asked = typeof args.spending_limit === "number" ? args.spending_limit : undefined;
+          spendingLimit = effectiveSpendingLimit(asked, spendingLimit, latestUserText(messages));
+          args.spending_limit = spendingLimit ?? null;
+        }
         if (t.name === "place_order") {
           const gate = checkPlaceOrder({ messages, confirmationId: String(args.confirmation_id ?? ""), previewedThisTurn });
           if (!gate.allowed) return { error: { code: gate.code, message: gate.message } };
@@ -90,7 +99,7 @@ HOW TO WORK
 - If a named restaurant or dish is not found, say so and offer alternatives.
 
 ORDERING (strict)
-1. Pick from search_restaurants' top_matching_dishes when one fits; call get_menu only if the user named a restaurant, none of those dishes fit, or for a swap. Then call preview_order with items=[{dish_id, quantity}] to fill the cart and preview in ONE call (no separate add_to_cart). If the user named a price limit ("under ₹150"), pass it as spending_limit. That limit is for the whole cart and stays in force after "you choose": if nothing fits, say so and offer the closest options instead of ordering above it.
+1. Pick from search_restaurants' top_matching_dishes when one fits; call get_menu only if the user named a restaurant, none of those dishes fit, or for a swap. Then call preview_order with items=[{dish_id, quantity}] to fill the cart and preview in ONE call (no separate add_to_cart). If the user named a price limit ("under ₹150"), pass it as spending_limit; never pass the saved budget as spending_limit (the server checks the budget itself). That limit is for the whole cart and stays in force after "you choose": if nothing fits, say so and offer the closest options instead of ordering above it.
 2. The app prints the preview as a bill card (items, total, ETA, address, warnings), so do not repeat it as a list. In one or two sentences say what you picked and why it fits, state the total, mention any warning, then ask "Shall I place this order?" and STOP. Never call place_order in the same turn as preview_order.
 3. Only after the user's explicit yes, call place_order with that confirmation_id.
 4. Totals above ₹${HIGH_VALUE_THRESHOLD} or above the budget come back with warnings: state the amount clearly and ask again; pass acknowledge_warnings=true only after the user confirms that.

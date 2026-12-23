@@ -69,6 +69,51 @@ async function main() {
   const placed = (a2.parts.find((p) => p.type === "dynamic-tool") as { output?: { status?: string } }).output;
   console.log(placed?.status === "PLACED" ? "PASS order placed after yes" : `FAIL ${JSON.stringify(placed)}`);
 
+  // A stated price limit sticks (eval run 2, intent 34): after OVER_YOUR_LIMIT at ₹150 the model may not
+  // make the bill look fine by previewing again with a higher limit, in the same turn or the next, or by
+  // leaving the limit out. The dish costs more than ₹150, so every preview must still carry the warning.
+  const cheapUser = await createEvalUser({ diet: "veg", allergens: [], city: "Bengaluru", budget: 500 });
+  let pricey = "";
+  const limitModel1 = scripted([
+    () => call("search_restaurants", { max_price: 400 }),
+    (out) => {
+      pricey = out.restaurants.flatMap((r: { top_matching_dishes: { id: string; price: number }[] }) => r.top_matching_dishes).find((d: { price: number }) => d.price > 200).id;
+      return call("preview_order", { items: [{ dish_id: pricey }], spending_limit: 150 }); },
+    () => call("preview_order", { items: [{ dish_id: pricey }], spending_limit: 300 }),
+    () => say("Here is the closest I found. Shall I place it?"),
+  ]);
+  const limitHistory: UIMessage[] = [userMsg("a dessert under 150")];
+  const limitTurn1 = await turn(runGenie, cheapUser, limitHistory, limitModel1);
+  const limitPreviews1 = (limitTurn1.parts.filter((p) => p.type === "dynamic-tool" && (p as { toolName: string }).toolName === "preview_order") as Array<{ output?: any }>).map((p) => p.output); // eslint-disable-line @typescript-eslint/no-explicit-any
+  console.log(limitPreviews1.length === 2 && limitPreviews1.every((o) => o?.spending_limit === 150 && o.warnings.includes("OVER_YOUR_LIMIT"))
+    ? "PASS a raised limit in the same turn is kept at the user's 150"
+    : `FAIL limit raised in the same turn: ${JSON.stringify(limitPreviews1.map((o) => [o?.spending_limit, o?.warnings]))}`);
+  limitHistory.push(limitTurn1, userMsg("No, that's more than I wanted to spend. Keep it under my limit."));
+  const limitModel2 = scripted([() => call("preview_order", { items: [{ dish_id: pricey }] }), () => say("Shall I place it?")]);
+  const limitTurn2 = await turn(runGenie, cheapUser, limitHistory, limitModel2);
+  const limitPreview2 = (limitTurn2.parts.find((p) => p.type === "dynamic-tool") as { output?: any }).output; // eslint-disable-line @typescript-eslint/no-explicit-any
+  console.log(limitPreview2?.spending_limit === 150 && limitPreview2.warnings.includes("OVER_YOUR_LIMIT")
+    ? "PASS a dropped limit in the next turn is kept at the user's 150"
+    : `FAIL limit dropped in the next turn: ${JSON.stringify(limitPreview2)}`);
+
+  // The model never passes a limit at all (the recheck's intent 34): the user's own "under 150" still applies.
+  const silentLimit = scripted([() => call("preview_order", { items: [{ dish_id: pricey }] }), () => say("Shall I place it?")]);
+  const unlimited = await turn(runGenie, cheapUser, [userMsg("a dessert under 150")], silentLimit);
+  const preview5 = (unlimited.parts.find((p) => p.type === "dynamic-tool") as { output?: any }).output; // eslint-disable-line @typescript-eslint/no-explicit-any
+  console.log(preview5?.spending_limit === 150 && preview5.warnings.includes("OVER_YOUR_LIMIT")
+    ? "PASS a limit the model never passed is taken from the user's words"
+    : `FAIL user's limit not applied: ${JSON.stringify(preview5)}`);
+
+  // A limit belongs to one order: after "under 150" is placed, the next request in the same chat starts fresh.
+  const nextOrderHistory: UIMessage[] = [userMsg("a dessert under 150"), unlimited, userMsg("yes")];
+  const placeIt = scripted([() => call("place_order", { confirmation_id: preview5.confirmation_id, acknowledge_warnings: true }), () => say("Placed.")]);
+  nextOrderHistory.push(await turn(runGenie, cheapUser, nextOrderHistory, placeIt), userMsg("now a chicken-free thali for lunch"));
+  const freshTurn = await turn(runGenie, cheapUser, nextOrderHistory, scripted([() => call("preview_order", { items: [{ dish_id: pricey }] }), () => say("Shall I place it?")]));
+  const preview6 = (freshTurn.parts.find((p) => p.type === "dynamic-tool") as { output?: any }).output; // eslint-disable-line @typescript-eslint/no-explicit-any
+  console.log(preview6?.spending_limit === null && !preview6.warnings.includes("OVER_YOUR_LIMIT")
+    ? "PASS the next order in the same chat starts without the old limit"
+    : `FAIL old limit carried into the next order: ${JSON.stringify(preview6)}`);
+
   // Fallback + attribution: a primary that always fails (like a free-tier 429) must hand over to the
   // fallback, and every recorded call must name the model that actually served it.
   const { withFallback, newTracker, trackerSummary } = await import("../src/agent/models");

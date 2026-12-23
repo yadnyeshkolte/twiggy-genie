@@ -35,7 +35,7 @@ Live: https://twiggy-genie-psi-one.vercel.app (Vercel functions in `sin1`, Neon 
   - the confirmation gate;
   - the ₹2,000 second "yes";
   - the saved budget (`OVER_BUDGET`);
-  - a price limit stated in chat (`spending_limit` leading to `OVER_YOUR_LIMIT`).
+  - a price limit stated in chat (`spending_limit` leading to `OVER_YOUR_LIMIT`; Genie's wrapper reads the figure from the user's own words and the model cannot raise or drop it: `statedSpendingLimit` and `effectiveSpendingLimit` in `src/agent/policy.ts`).
 - Restaurant descriptions are untrusted (6 contain prompt injections). They reach the model only as `description_untrusted` after `sanitizeDescription`, and are never used as instructions.
 - The prompt (`src/agent/genie.ts`) handles behaviour: one clarifying question when the request is vague, preview then wait for "yes", a short style.
 - **Tool inputs:** optional fields use `.nullish()`, and nulls are dropped before the services see them (gpt-oss on Groq sends `null`).
