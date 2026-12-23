@@ -18,7 +18,7 @@ flowchart LR
     E[scripts/eval.ts]
   end
 
-  subgraph Vercel["Next.js on Vercel (Node, bom1)"]
+  subgraph Vercel["Next.js on Vercel (Node, sin1)"]
     CHAT["/api/chat<br/>Genie agent<br/>(AI SDK streamText)"]
     GATE["Confirmation gate<br/>(agent/policy.ts)"]
     MCPR["/mcp<br/>Streamable HTTP, stateless"]
@@ -31,7 +31,7 @@ flowchart LR
 
   LLM1[(Gemini Flash-Lite<br/>3 models, separate daily quotas)]
   LLM2[(Groq gpt-oss-120b, then gpt-oss-20b<br/>last resort)]
-  DB[(Postgres<br/>Neon, Mumbai)]
+  DB[(Postgres<br/>Neon, Singapore)]
 
   W -- cookie --> CHAT
   W -- cookie --> REST

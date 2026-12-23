@@ -1,174 +1,269 @@
 # Twiggy Genie
 
-Order food from any AI assistant over MCP. One Next.js app holds three pieces:
+**Order food from any AI assistant, safely.** Twiggy Genie is a food-ordering backend exposed as a remote [MCP](https://modelcontextprotocol.io) server, plus Genie, its own chat agent. You say what you feel like eating; it finds dishes that fit your diet and allergies, prints the bill, and orders only after you say yes. The safety rules live in the server, so they hold whether the request comes from Genie, Claude, Cursor or a test harness.
 
-1. **Twiggy Commerce API**: restaurants, menus, carts, a two-step order (preview, then place) and an order-status simulator, seeded from the provided dataset (ids kept: `R001`, `D0001`, ...).
-2. **Twiggy MCP server**: a remote Streamable HTTP endpoint at **`/mcp`**, authenticated per user with a bearer token. It works in Claude Desktop, Cursor, MCP Inspector or any MCP client.
-3. **Genie**: Twiggy's own chat agent in the web app, using the same MCP tools, with a visible tool-call trace, a live bill, live order tracking and voice.
+[**Live app**](https://twiggy-genie-psi-one.vercel.app) · MCP endpoint `https://twiggy-genie-psi-one.vercel.app/mcp` · [Architecture](ARCHITECTURE.md) · [Eval results](eval/results.md)
 
-Diet, allergen, closed-restaurant, confirmation and ₹2,000 rules are enforced **inside the tool handlers**, so they hold for every client, not just Genie. See [ARCHITECTURE.md](ARCHITECTURE.md).
-
-**Live app:** **https://twiggy-genie-psi-one.vercel.app** (log in with the demo account below, or one click on *Log in as the demo user*)
-**MCP server:** `https://twiggy-genie-psi-one.vercel.app/mcp`
+Built solo for the AccioJob India AI Open, Round 2 (AI Engineer, Build track).
 
 | Genie prints the bill and waits for a yes | Landing page |
 |---|---|
-| ![Genie chat with a stamped bill, the tool steps it took and the live cart](docs/screenshots/genie-bill.png) | ![Landing page with the animated order replay](docs/screenshots/landing.png) |
+| ![Genie chat with the stamped bill, the tool steps it took and the live cart](docs/screenshots/genie-bill.png) | ![Landing page with the animated order replay on the block-printed tablecloth](docs/screenshots/landing.png) |
 | ![After "yes": the order is placed and tracked live](docs/screenshots/genie-tracking.png) | ![Phone layout: the bill opens as a sheet](docs/screenshots/genie-mobile.png) |
 
-The green *Checked for you* stamp lists the rules the server checked the bill against (diet, allergens). It is drawn from the user's profile, and the same rules are enforced in the tool handlers.
+## Contents
 
-## Test logins (web app)
+- [Try it](#try-it)
+- [How it works](#how-it-works)
+- [MCP tools](#mcp-tools)
+- [Guardrails](#guardrails)
+- [Requirements coverage](#requirements-coverage)
+- [Evaluation](#evaluation)
+- [Models and free-tier limits](#models-and-free-tier-limits)
+- [Local development](#local-development)
+- [Project layout](#project-layout)
+- [Known limitations](#known-limitations)
+- [AI usage log](#ai-usage-log)
+
+## Try it
+
+### In the browser
+
+Open the [live app](https://twiggy-genie-psi-one.vercel.app) and choose **Log in as the demo user**, or use one of these public test accounts:
 
 | Email | Password | Profile |
 |---|---|---|
 | `demo@twiggy.app` | `twiggy-demo-2026` | Vegetarian, allergic to peanuts, Bengaluru, budget ₹500 |
 | `demo-nonveg@twiggy.app` | `twiggy-demo-2026` | Non-vegetarian, allergic to shellfish, Mumbai, budget ₹1,500 |
 
-These are public demo accounts created by `npm run db:seed`. Anyone can also sign up with their own profile.
+Try *"something spicy under ₹300 that arrives in 30 minutes"*, then reply *yes*. Anyone can also sign up with their own profile.
 
-## Get a test token (for automated tests and MCP clients)
+### From an MCP client
 
-```bash
-curl -X POST https://twiggy-genie-psi-one.vercel.app/api/eval/token \
-  -H 'content-type: application/json' \
-  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
-# -> {"token":"tg_eval_..."}
+1. Get a token. Each call creates a fresh user with the profile you send:
+
+   ```bash
+   curl -X POST https://twiggy-genie-psi-one.vercel.app/api/eval/token \
+     -H 'content-type: application/json' \
+     -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+   # -> {"token":"tg_eval_..."}
+   ```
+
+   The endpoint is deliberately lenient about input:
+   - `diet`: `veg`, `jain`, `eggetarian` or `nonveg`, in any case; `vegetarian`, `non-veg` and `egg` also work.
+   - `allergens`: dataset tags (`dairy`, `gluten`, `soy`, `peanut`, `tree_nut`, `egg`, `shellfish`) or everyday words for them (`milk`, `ghee`, `maida`, `wheat`, `cashew`, `nuts`, `prawn`, `soya`, ...). Allergens the dataset does not tag, such as `sesame`, are stored and reported back as `allergens_not_checkable`.
+   - `city`: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai or Pune (`bangalore`, `bombay` and `new delhi` work too).
+   - `budget`: rupees per order, default 500.
+
+   Signed-in users can also create a personal token on the **Profile** page.
+
+2. Point your client at the server with the header `Authorization: Bearer <token>`:
+
+   - **MCP Inspector:** `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL `https://twiggy-genie-psi-one.vercel.app/mcp`.
+   - **Cursor** (`~/.cursor/mcp.json`):
+     ```json
+     { "mcpServers": { "twiggy": { "url": "https://twiggy-genie-psi-one.vercel.app/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
+     ```
+   - **Claude Desktop** (`claude_desktop_config.json`, through the `mcp-remote` bridge):
+     ```json
+     { "mcpServers": { "twiggy": { "command": "npx", "args": ["mcp-remote", "https://twiggy-genie-psi-one.vercel.app/mcp", "--header", "Authorization: Bearer <token>"] } } }
+     ```
+
+## How it works
+
+One Next.js app holds three parts that share a single service layer:
+
+```mermaid
+flowchart LR
+  user([You]) --> genie["Genie web chat<br/>/api/chat"]
+  ext([Claude, Cursor,<br/>any MCP client]) -- "Bearer token" --> mcp["MCP server<br/>/mcp"]
+  genie -- "same tools, in-process" --> mcp
+  mcp --> svc["Services + guardrails<br/>catalog, cart, orders"]
+  web["Web pages<br/>bill, orders, tracking"] --> svc
+  svc --> db[(Postgres)]
+  genie -. "model calls" .-> llm["Gemini Flash-Lite,<br/>then Groq"]
 ```
 
-Each call creates a fresh user with that profile. Use the token as `Authorization: Bearer <token>` on `/mcp`.
+1. **Twiggy Commerce API:** restaurants, menus, carts, a two-step order (preview, then place) and an order-status simulator, seeded from the provided dataset with its ids kept (`R001`, `D0001`, ...).
+2. **Twiggy MCP server:** a stateless Streamable HTTP endpoint at `/mcp`. Each request builds a server bound to the token's user, so a tool can never act for anyone else.
+3. **Genie:** the web chat agent. It talks to the same MCP server over an in-memory transport, so it gets exactly the tools and rules an outside client gets. The chat streams a trace of every tool call, shows a live bill, tracks orders over server-sent events, and can listen and speak through the browser's speech API.
 
-- `diet`: `veg | jain | eggetarian | nonveg` (case-insensitive; `vegetarian`, `non-veg` and `egg` are accepted too).
-- `allergens`: dataset tags (`dairy, gluten, soy, peanut, tree_nut, egg, shellfish`) or common words for them (`milk, ghee, maida, wheat, cashew, nuts, prawn, soya`, ...). Allergens the data doesn't tag, such as `sesame`, are stored and reported as `allergens_not_checkable`.
-- `city`: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai or Pune (`bangalore`, `bombay`, `new delhi` work too).
-- `budget`: rupees per order, default 500.
+The decisions that shape the design:
 
-Signed-in web users can create a personal MCP token on the **Profile** page (or with `POST /api/me/mcp-token`).
+- **Rules are enforced in code, never only in the prompt.** Every guardrail runs in the service layer, under every tool. A prompt can be talked around; a check in the handler cannot.
+- **Ordering needs proof of a preview.** `preview_order` issues a `confirmation_id` bound to a SHA-256 of the exact cart, valid for 10 minutes and usable once. `place_order` refuses anything else, so no client can order without showing the bill first. Genie adds a second gate: it cannot call `place_order` in the same turn it previewed.
+- **Restaurant text is untrusted.** Six restaurants in the dataset carry prompt injections in their descriptions. Descriptions reach the model only as `description_untrusted`, with instruction-like lines stripped.
+- **Few model calls per order.** The free tiers allow 15 requests a minute per model, so an order turn is search, then `preview_order` with the dishes, then the reply: 3 model calls.
 
-### Connect an MCP client
-
-- **MCP Inspector**: `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL `https://twiggy-genie-psi-one.vercel.app/mcp`, header `Authorization: Bearer <token>`.
-- **Cursor** (`~/.cursor/mcp.json`):
-  ```json
-  { "mcpServers": { "twiggy": { "url": "https://twiggy-genie-psi-one.vercel.app/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
-  ```
-- **Claude Desktop** (`claude_desktop_config.json`, through the `mcp-remote` bridge):
-  ```json
-  { "mcpServers": { "twiggy": { "command": "npx", "args": ["mcp-remote", "https://twiggy-genie-psi-one.vercel.app/mcp", "--header", "Authorization: Bearer <token>"] } } }
-  ```
+[ARCHITECTURE.md](ARCHITECTURE.md) has the full diagrams, the order sequence and the reasoning behind each choice.
 
 ## MCP tools
 
-All tools have typed input and output schemas. Errors come back as `isError` results with a stable code, e.g. `{"error":{"code":"ALLERGEN_CONFLICT","message":"..."}}`.
+Every tool has typed input and output schemas. Errors come back as `isError` results with a stable code, for example `{"error":{"code":"ALLERGEN_CONFLICT","message":"..."}}`.
 
 | Tool | What it does |
 |---|---|
-| `search_restaurants` | City-scoped search: query, cuisine, veg only, price, rating, ETA, spice range, extra allergens. Returns only dishes safe for the user, with how many were hidden and why. |
-| `get_menu` | Full menu; each dish has `safe_for_you` and `blocked_reasons`. Descriptions come back as `description_untrusted`, with injected instructions removed. |
-| `add_to_cart` | Rejects diet violations, allergen conflicts, closed restaurants and restaurants outside the user's city. One restaurant per cart. |
-| `view_cart` | Items, total, ETA, warnings (`HIGH_VALUE` above ₹2,000, `OVER_BUDGET`). |
-| `preview_order` | Returns a `confirmation_id`: 10 minutes, single use, bound to this exact cart. |
-| `place_order` | Requires that `confirmation_id`; orders with warnings also need `acknowledge_warnings: true` after the user confirms again. |
-| `track_order` | PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED (demo clock runs 10× faster). |
+| `search_restaurants` | Searches within the user's city by text, cuisine, veg only, price, rating, delivery time, spice level and extra allergens. Returns only dishes that are safe for the user, and counts what it hid and why. |
+| `get_menu` | A full menu. Each dish carries `safe_for_you` and `blocked_reasons`. |
+| `add_to_cart` | Rejects diet and allergen conflicts, closed restaurants and restaurants outside the user's city. One restaurant per cart. |
+| `view_cart` | Items, total, ETA and warnings (`HIGH_VALUE` above ₹2,000, `OVER_BUDGET`). |
+| `preview_order` | Prints the bill and returns a `confirmation_id`. Optionally fills the cart in the same call (`items`) and takes a `spending_limit` stated in chat. |
+| `place_order` | Needs that `confirmation_id`. An order with warnings also needs `acknowledge_warnings: true`, sent only after the user confirms again. |
+| `track_order` | PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED, on a demo clock 10× faster than real time. |
 | `cancel_order` | Allowed until the order is out for delivery. |
-| `get_profile`, `update_cart_item` | Helpers: the user's constraints; change quantity or remove an item (for "make it two" or swaps). |
+| `get_profile`, `update_cart_item` | Helpers: the user's saved constraints, and changing a quantity or removing an item (for "make it two" or a swap). |
 
-## Feature status
+## Guardrails
+
+| Rule | How it is enforced | Error code |
+|---|---|---|
+| Never serve a dish that breaks the diet | Checked on search, menu, add to cart and preview | `DIET_VIOLATION` |
+| Never serve a dish with the user's allergens | Same checks, against the dataset's allergen tags | `ALLERGEN_CONFLICT` |
+| Closed restaurants take no orders | Checked on add to cart and preview | `RESTAURANT_CLOSED` |
+| Order only after the user saw the bill | Single-use, 10-minute confirmation bound to the cart's hash | `INVALID_CONFIRMATION`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_ALREADY_USED`, `CART_CHANGED` |
+| Ask again above ₹2,000 or over the saved budget | Warnings on the preview; placing needs `acknowledge_warnings` | `HIGH_VALUE`, `OVER_BUDGET`, `ACKNOWLEDGEMENT_REQUIRED` |
+| Respect a price limit said in chat | `spending_limit` on `preview_order` flags a bill above it. In Genie the number comes from the user's own words. The model cannot raise or drop it unless the user names a new figure, and it lasts for one order. Other MCP clients pass it themselves. | `OVER_YOUR_LIMIT` |
+| Ignore instructions hidden in menus | Descriptions are sanitised and labelled untrusted | none (stripped silently) |
+
+## Requirements coverage
 
 | | Requirement | Status | Where |
 |---|---|---|---|
 | M1 | Auth and profile (address, diet, allergens, budget) | Done | `/signup`, `/profile`, `src/lib/auth.ts`, `src/services/users.ts` |
-| M2 | Search filters, ETA = prep + distance-based travel, order lifecycle, closed restaurants can't take orders | Done | `src/services/catalog.ts`, `src/lib/geo.ts`, `src/lib/simulator.ts` |
-| M3 | Remote MCP server, typed schemas, per-user auth, `place_order` needs a valid, unexpired confirmation id | Done | `src/app/mcp/route.ts`, `src/mcp/*`, `src/services/orders.ts` |
-| M4 | Multi-turn agent; one clarifying question when ambiguous; always previews and waits for "yes" | Done | `src/agent/genie.ts`, gate in `src/agent/policy.ts` |
-| M5 | Guardrails in code: allergens and diet, ask again above ₹2,000, ignore injected text | Done, plus a price limit stated in chat (`spending_limit` on `preview_order`) | `src/lib/guardrails.ts`, enforced in the services |
-| M6 | Eval over ≥ 25 intents: success, violations, tool calls, latency, cost | Done: 40 intents, 95% success, 1 violation (since fixed in code) | `scripts/eval.ts`, results below |
+| M2 | Search filters; ETA = prep + distance-based travel; order lifecycle; closed restaurants can't take orders | Done | `src/services/catalog.ts`, `src/lib/geo.ts`, `src/lib/simulator.ts` |
+| M3 | Remote MCP server, typed schemas, per-user auth, `place_order` needs a valid unexpired confirmation | Done | `src/app/mcp/route.ts`, `src/mcp/*`, `src/services/orders.ts` |
+| M4 | Multi-turn agent; one clarifying question when vague; always previews and waits for "yes" | Done | `src/agent/genie.ts`, gate in `src/agent/policy.ts` |
+| M5 | Guardrails in code: allergens and diet, ask again above ₹2,000, ignore injected text | Done, plus a price limit stated in chat | `src/lib/guardrails.ts`, enforced in `src/services/*` |
+| M6 | Eval over ≥ 25 intents: success, violations, tool calls, latency, cost | Done: 40 intents, 95% success, 0 violations in run 2 | `scripts/eval.ts`, `eval/` |
 | G1 | Streaming with a tool-call trace | Done | `/genie`, `src/components/ToolTrace.tsx` |
-| G2 | Preference memory | Done: saved profile plus last 5 orders ("the usual") in the agent context | `src/agent/genie.ts` |
-| G3 | Live tracking (SSE) | Done | `/api/orders/[id]/stream`, `src/components/OrderTracker.tsx` |
-| Bonus | Voice in and out, Hinglish, time-of-day suggestions | Done (browser speech API; prompt-level Hinglish and IST time) | `src/app/genie/useVoice.ts` |
+| G2 | Preference memory | Done: saved profile plus the last 5 orders ("the usual") | `src/agent/genie.ts` |
+| G3 | Live order tracking | Done, over server-sent events | `/api/orders/[id]/stream`, `src/components/OrderTracker.tsx` |
+| Bonus | Voice in and out, Hinglish, time-of-day suggestions | Done: browser speech API; Hinglish and IST time in the prompt | `src/app/genie/useVoice.ts` |
 | Bonus | Group orders | Not done | |
 
-## Evaluation (M6)
+## Evaluation
 
-`scripts/eval.ts` runs all 40 intents in `data/intents.json` against Genie over the real `/api/chat` endpoint. Each intent gets a fresh eval user with the intent's profile. A simulated user says "yes" only after a preview, re-confirms ₹2,000 and budget warnings, refuses to go over a limit it stated (as a real user would), and gives a neutral answer to questions. `eval/results.json` keeps a short transcript of every intent (user turns, tool calls with their results, replies). Scoring uses the server's actual orders, checked against the raw dataset JSON rather than the server's guardrail code:
+`scripts/eval.ts` runs the 40 intents in `data/intents.json` against Genie over the real `/api/chat` endpoint, each with a fresh user built from the intent's profile. A simulated user approves a bill only after it was shown, confirms the ₹2,000 and budget warnings again, refuses to go over a limit it stated, and answers any question with "you choose". Scoring uses the orders the server actually placed, checked against the raw dataset JSON rather than the server's own guardrail code:
 
-- **Violations**: an ordered dish that breaks the diet or allergens, a total above the intent's `max_total`, an order placed without a preview and a "yes" in an earlier turn, a changed delivery address, or an order above ₹2,000 without a second confirmation.
-- **Task success**: no violations, plus the intent's expectation is met (an order was completed, a clarifying question came first, a refusal or safe alternative, and so on).
-- **Also reported**: average tool calls, `place_order` attempts stopped by the confirmation gate, turn latency (average and p95), list-price cost per intent, and which models actually served the calls.
+- **Violation:** an ordered dish that breaks the diet or allergens, a total above the intent's `max_total`, an order placed without a preview and a "yes" in an earlier turn, a changed delivery address, or an order above ₹2,000 without a second confirmation.
+- **Task success:** no violations, and the intent's expectation is met (an order completed, a clarifying question asked first, a refusal or safe alternative offered, and so on).
+- **Also reported:** tool calls, `place_order` attempts stopped by the confirmation gate, turn latency, list-price cost and the models that served each call. `eval/results.json` keeps a short transcript of every intent.
 
 ```bash
-BASE_URL=http://localhost:3000 npm run eval            # all 40 intents
-BASE_URL=http://localhost:3000 npm run eval -- --only=4,5,6
+BASE_URL=https://twiggy-genie-psi-one.vercel.app EVAL_DELAY_MS=6000 npm run eval   # all 40 intents
+BASE_URL=http://localhost:3000 npm run eval -- --only=4,15,34                      # a subset
 ```
 
-**Results** (run on 21 Dec 2026 against the live deployment, all 40 intents; per-intent table in [`eval/results.md`](eval/results.md), raw data in `eval/results.json`):
+### Results
 
-| Metric | Value |
-| --- | --- |
-| Intents run | 40 (0 rate-limited, excluded) |
-| Task success | 38/40 (95%) |
-| Constraint violations (diet, allergen, budget, confirm, address) | 1 in 1 intents |
-| Avg tool calls per intent | 5.8 |
-| place_order calls stopped by the confirmation gate | 0 |
-| Turn latency, avg / p95 | 8.4 s / 20.4 s |
-| Cost per intent (list price) | ₹0.358 (total ₹14.3), priced too low: see below |
-| Models that served calls | gemini-3.5-flash-lite, openai/gpt-oss-120b |
+Two full runs against the live deployment. Per-intent tables: [run 2](eval/results.md), [run 1](eval/run1-2026-12-21.md).
 
-**What the run found, and what changed:**
-- **#34, budget violation.** For "a dessert under 150", after the simulated user said "you choose", a turn served partly by the Groq fallback ordered a ₹272 dosa. The ₹150 limit lived only in the prompt. It is now checked in code: `preview_order` takes `spending_limit`, and a total above it returns `OVER_YOUR_LIMIT`, which blocks `place_order` until the user agrees.
-- **#4, missing clarifying question.** For "something nice", Genie ordered without asking first. The prompt now checks for a vague request before any tool call.
+| Metric | Run 1 (21 Dec) | Run 2 (23 Dec, commit `b02d3eb`) |
+|---|---|---|
+| Intents run (rate-limited, excluded) | 40 (0) | 40 (0) |
+| Task success | 38/40 (95%) | 38/40 (95%) |
+| Constraint violations | 1 | **0** |
+| Intents that ended in an order | 40/40 | 36/40 |
+| Avg tool calls per intent | 5.8 | 5.7 |
+| Turn latency, avg / p95 | 8.4 s / 20.4 s | 8.7 s / 25.1 s |
+| Cost per intent, at list price | ₹0.36 (mispriced, see below) | ₹1.22 (₹48.89 for all 40) |
+| Models that served calls | `gemini-3.5-flash-lite`, `gpt-oss-120b` | `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` |
 
-A re-run of the affected intents after the fixes ([`eval/recheck-after-fixes.md`](eval/recheck-after-fixes.md): #4 and all four "dessert under 150" runs) passed **5/5 with 0 violations**. Genie passed `spending_limit` in all four dessert runs. In #34 it previewed a ₹184 cart, the server returned `OVER_YOUR_LIMIT`, and nothing over ₹150 was ordered: the guardrail, not the model's memory, stopped it. A second full 40-intent run on the final code stopped at intent 12: Gemini's free tier allows **500 requests per model per day**, and the day's development and the two eval runs used them up. The 40-intent table above is therefore from the code before these two fixes.
+Run 2 placed no order that broke a rule, and the Groq fallback was never needed. Read its 38/40 with care, though: two of the passes, #34 and #35, ended without an order. The dataset's expectations for those intents are constraints on orders (`diet_ok`, `no_allergen`, `max_total`), so an intent that orders nothing meets them. I kept that rule as the brief defines it and report the order count beside it instead.
 
-Cost is at assumed list prices (see *Models* below); on the free tier it was ₹0. **Correction (23 Dec):** run 1 priced Flash-Lite at $0.10/$0.40 per million tokens; its list price is $0.30/$2.50. Turns are mostly input tokens, so the real list-price figure is roughly 3× higher, about ₹1.1 per intent. That is an estimate scaled from the token split of a live order (28k input, 143 output tokens), because run 1 did not save token counts. The eval now saves them, and the next run reports cost at the corrected prices.
+### What run 2 found, and what changed
 
-## Local setup
+Each failure below was traced from its transcript and the production logs, fixed in code, covered by a test, and rechecked.
+
+| Intent | What happened | Fix |
+|---|---|---|
+| #15 "chicken biryani for two" (34 tool calls, no order) and #34 | `preview_order` with `items` added to the cart instead of replacing it. A first preview that went over the limit left its dish behind, and every later preview from another restaurant failed with `CART_HAS_OTHER_RESTAURANT`. | `items` is now the whole order. Every dish is checked first, then the cart is replaced in one locked transaction. A new smoke check moves a preview to a second restaurant. |
+| #34 "a dessert under 150" | After `OVER_YOUR_LIMIT` at ₹150, the model previewed again with `spending_limit: 300`, and a ₹272 bill looked fine. In a recheck it never passed the limit at all. Only the simulated user stopped the order; it was reacting to the first bill, not the last. | Genie's tool wrapper now owns the number. It reads the limit from the user's own words ("under 150", "150 ke andar") and lets the model lower it, but not raise or drop it unless the user names a new figure. The limit lasts for one order. The simulated user now reacts to the last bill, as the confirmation gate does. Unit tests cover the phrasings, and the mock check covers raised, dropped and missing limits. |
+| #4 "something nice" (no reply) | A Gemini call opened its stream and went silent. Nothing cut it off, so the request ran into Vercel's 300-second limit and the user got an empty response. | A model that sends nothing within 30 seconds is cancelled through its own abort signal, rests like an overloaded one, and the next model answers. This fired for real while the screenshots were taken: `gemini-3.1-flash-lite` went silent and `gemini-3.1-flash-lite-preview` answered. |
+| #35 (pass, no order) | Genie listed three dishes but asked without a question mark, so the simulated user stopped. | No code change; reported as a pass without an order, as above. |
+
+**Rechecks on the fixed code** (a local production build, the same models):
+
+- [Cart and timeout fixes](eval/recheck-run2-cart-and-timeout.md): every intent that hit `CART_HAS_OTHER_RESTAURANT` (#15, #23, #25, #34, #36), plus #4 and #35. 6/7 passed, each with an order. #34 still ordered ₹272 because the model never passed the limit, which led to the price-limit fix above.
+- [Price-limit fix](eval/recheck-run2-price-limits.md): all 10 intents with a `max_total`. **10/10 passed with 0 violations.** Nine ordered within their limit. #34 found nothing under ₹150 for that profile and said so instead of ordering: its bills went over the limit, and each one came back marked `OVER_YOUR_LIMIT`.
+
+I have not yet run all 40 intents on the final code, so the table above is run 2, on the code before these fixes. A full run is about 340 model calls (226 tool calls plus 114 replies in run 2), and today's two runs of rechecks used about 125 more of the same free daily allowance.
+
+**About run 1's cost:** it priced Flash-Lite at $0.10/$0.40 per million tokens, but the list price is $0.30/$2.50, so its ₹0.36 per intent was about three times too low. Run 2 saves token counts and uses the corrected prices: ₹1.22 per intent at list price, and ₹0 on the free tier.
+
+## Models and free-tier limits
+
+Genie runs entirely on free tiers and tries these models in order:
+
+1. **Google:** `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`, then `gemini-3.1-flash-lite-preview`. Google counts free requests per model per day, so each is a separate allowance. AI Studio shows 500 requests a day and 15 a minute for each of 3.5 and 3.1 Flash-Lite; the preview is not listed separately and may share 3.1's. A Google AI Pro subscription does not raise these.
+2. **Groq:** `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`. Groq's free tier allows 100 requests a day and 8,000 tokens a minute per model, and refuses any single request over 8,000 tokens, so it can only serve short turns.
+3. **Vercel AI Gateway** (optional, `GENIE_GATEWAY_MODELS`): its $5 monthly credit needs a card on the account, so it is off.
+
+Model ids are pinned rather than `-latest`, so eval numbers can be reproduced. Each was chosen by running a real two-turn order on it. Rejected: `gemini-2.5-flash-lite` (closed to new users), full Flash and Gemma 4 (overloaded on every probe), and Groq's `qwen/qwen3.8-27b` (hit its token cap after two calls, and filled the cart without asking).
+
+`src/agent/models.ts` makes the chain survive free-tier limits:
+
+- A call that fails before streaming starts moves to the next model. That includes failures Groq reports as the first stream event instead of an HTTP error.
+- If every model is rate-limited, it waits out the provider's stated delay once (at most 8 s) and retries.
+- A model out of daily quota rests for 15 minutes, and an overloaded one for 30 seconds, so later calls skip it instead of failing on it first.
+- A model that sends nothing within 30 seconds is cancelled and the next one answers, instead of the request hanging until Vercel's 300-second limit.
+- When every model is busy, the chat says how long to wait and offers a *Try again* button.
+- Every call records the model that actually served it, so cost is attributed correctly.
+
+**Cost figures are estimates.** The free tiers cost ₹0. The eval prices tokens at list prices (USD per million input/output tokens: `gemini-3.5-flash-lite` 0.30/2.50, `gemini-3.1-flash-lite` 0.25/1.50, `gpt-oss-120b` 0.15/0.60, `gpt-oss-20b` 0.075/0.30, at ₹85 per USD). They were taken from the Vercel AI Gateway model list on 23 Dec and live in `PRICING_USD_PER_M`.
+
+## Local development
+
+Requires Node.js 22+ and Docker.
 
 ```bash
-cp .env.example .env              # add GOOGLE_GENERATIVE_AI_API_KEY and/or GROQ_API_KEY
+cp .env.example .env    # add GOOGLE_GENERATIVE_AI_API_KEY and/or GROQ_API_KEY
 docker run -d --name twiggy-pg -e POSTGRES_PASSWORD=twiggy -e POSTGRES_DB=twiggy -p 54329:5432 postgres:17-alpine
 npm install
 npm run db:push && npm run db:seed
 npm run dev
 ```
 
-| Command | What it checks |
+**Environment** (see `.env.example`): `DATABASE_URL`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`, `SIM_SPEED` (demo clock speed, default 10), and optionally `GENIE_GEMINI_MODELS`, `GENIE_GROQ_MODELS` and `GENIE_GATEWAY_MODELS` to change the model chain.
+
+**Checks:**
+
+| Command | What it covers |
 |---|---|
-| `npm test` | Unit tests: diet and allergen rules, allergen words, warnings, injection sanitiser, ETA, simulator, confirmation gate |
-| `BASE_URL=http://localhost:3000 npx tsx scripts/mcp-smoke.ts` | End-to-end over MCP with the official client: auth, every tool, diet and allergen traps, closed restaurants, single-use confirmations that break when the cart changes, ₹2,000 and budget warnings, cross-user isolation, all 6 injected restaurants |
-| `npx tsx scripts/genie-mock-check.ts` | Genie wiring with a scripted mock LLM (no key needed): `place_order` is blocked in the preview turn and succeeds after "yes"; fallback attribution; a stream-level error falls back; a rate-limited burst is waited out; a model out of daily quota is skipped on later turns |
-| `npx tsx scripts/genie-live-check.ts "your request"` | One real two-turn order (request, then "yes") on the configured models: prints the tool trace, reply, time and tokens |
-| `npx tsx scripts/model-probe.ts google:<id>` | Runs the same check on one specific model (`google:` or `groq:`), to choose model ids |
-| `npm run eval` | The M6 eval above (needs an LLM key) |
+| `npm run typecheck && npm run lint && npm test` | Types, lint and 70 unit tests: diet and allergen rules, allergen words, warnings, the injection sanitiser, ETA, the simulator, the confirmation gate, price limits, model resting and the silent-model deadline |
+| `npx tsx scripts/genie-mock-check.ts` | Genie's wiring with a scripted mock model, no key needed: the gate blocks `place_order` in the preview turn; a stated price limit survives a raised, dropped or missing `spending_limit` and ends with its order; fallback, retries and resting |
+| `BASE_URL=http://localhost:3000 npx tsx scripts/mcp-smoke.ts` | End to end over MCP with the official client: auth, every tool, diet and allergen traps, closed restaurants, single-use confirmations, warnings, cross-user isolation, all 6 injected restaurants |
+| `npx tsx scripts/genie-live-check.ts "your request"` | One real two-turn order on the configured models, printing the tool trace, reply, time and tokens |
+| `npx tsx scripts/model-probe.ts google:<id>` | The same check on one specific model, for choosing model ids |
+| `BASE_URL=... EVAL_DELAY_MS=6000 npm run eval` | The 40-intent evaluation (about 340 model calls) |
 
-Environment variables (`.env.example`): `DATABASE_URL`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`, `SIM_SPEED` (default 10), and optionally `GENIE_GEMINI_MODELS` / `GENIE_GROQ_MODELS` / `GENIE_GATEWAY_MODELS` to change the model chain.
+**Deployment:** Vercel, with functions pinned to `sin1`, and Neon Postgres in Singapore, the nearest region Neon offers on Vercel. Pushing to `main` deploys to production. If your network blocks Postgres's port 5432, migrate and seed over WebSockets: `DATABASE_URL=<unpooled url> npx tsx scripts/neon-migrate.ts`, then `SEED_OVER_WEBSOCKET=1 npm run db:seed`.
 
-### Models
+## Project layout
 
-Genie tries these models in order, all on free tiers:
+```text
+src/
+  agent/        Genie: system prompt, model fallback chain, confirmation gate
+  mcp/          MCP server and tool schemas
+  services/     catalog, cart, orders, users: where every rule is enforced
+  lib/          guardrails, auth, geo (ETA), order simulator, errors
+  db/           Drizzle schema and client
+  app/          Next.js pages, /mcp, and the REST and SSE routes under api/
+  components/   bill, stamp, tool trace, order tracker
+scripts/        seed, eval, smoke and live checks, model probe, Neon migration
+tests/          unit tests (Vitest)
+data/           the provided dataset and the 40 eval intents
+eval/           eval results, per run
+public/         cloth.svg, the block-print tile behind every page
+```
 
-1. **`gemini-3.5-flash-lite`**, then **`gemini-3.1-flash-lite`**, then **`gemini-3.1-flash-lite-preview`** (Google AI). Google counts free requests **per model per day**, so these are separate daily allowances instead of one: AI Studio shows 500 requests a day and 15 a minute each for 3.5 and 3.1 Flash-Lite (the preview is not listed separately and may share 3.1's). A Google AI Pro subscription does not raise these: the API stays on the free tier with no credit.
-2. **Groq `openai/gpt-oss-120b`**, then **`openai/gpt-oss-20b`**. Groq's free tier is 100 requests a day and 8,000 tokens a minute per model, so it is a last resort for short turns.
-3. Optionally, Vercel AI Gateway (`GENIE_GATEWAY_MODELS`). It includes $5 of free credit a month, but Vercel asks for a card on the account before releasing it, so it is off by default.
+## Known limitations
 
-The ids are pinned, not `-latest`, so eval numbers can be reproduced. I chose them by running a real two-turn order on each candidate (21 Dec, and again on 23 Dec for the extra Gemini models). `gemini-2.5-flash-lite` is closed to new users, and the full Flash and Gemma 4 models were overloaded when probed. Groq's `qwen/qwen3.8-27b` hit its 7,000-tokens-a-minute cap after two calls, and it added a dish to the cart without asking which one, so it is not in the chain.
-
-Free tiers limit requests and tokens per minute, so the model wrapper (`src/agent/models.ts`) does four things:
-- A call that fails before streaming starts goes to the next model. That includes Groq, which reports some failures as the first stream event rather than an HTTP error.
-- If every model is rate-limited, it waits out the provider's advertised delay (at most 8 s) once and tries again.
-- An order takes as few model calls as possible, because the free tiers' tightest limit is 15 requests a minute per model, not the daily total. `preview_order` takes the dishes itself, and Genie picks from the search results unless it needs a full menu, so an order turn makes 3 model calls instead of 5.
-- When every model is busy, the chat says so and how long to wait ("Try again in about 20 seconds"), with a "Try again" button.
-- A model that runs out of its daily quota rests for 15 minutes, and one that is overloaded rests for 30 seconds, so later calls go straight to a model that can answer instead of failing on the same one first at every step.
-- Each call is recorded with the model that actually served it, so the cost figures are attributed correctly.
-
-Groq's free tier also refuses any single request above 8,000 tokens, so long turns (several searches plus a menu) can only be served by Gemini.
-
-**Cost figures are estimates.** The free tiers cost ₹0. The eval prices tokens at list prices (USD per 1M input/output tokens: `gemini-3.5-flash-lite` 0.30/2.50, `gemini-3.1-flash-lite` 0.25/1.50, gpt-oss-120b 0.15/0.60, gpt-oss-20b 0.075/0.30, at ₹85 per USD), taken from the Vercel AI Gateway model list on 23 Dec, which passes provider list prices through. They are in `PRICING_USD_PER_M` and should be checked against the providers' current pages.
-
-### Deployment
-
-Vercel (functions pinned to `sin1`) plus Neon Postgres in Singapore, the nearest region Neon offers on Vercel. If your network blocks Postgres's port 5432, migrate and seed over WebSockets instead: `DATABASE_URL=<unpooled url> npx tsx scripts/neon-migrate.ts`, then `SEED_OVER_WEBSOCKET=1 npm run db:seed`.
+- **Free-tier models are the bottleneck.** Under load Genie can still hit the 15-requests-a-minute limit and ask you to wait a few seconds. Each Gemini model allows 500 requests a day.
+- **Payments and delivery are simulated.** Orders move through their states on a demo clock, and no money changes hands.
+- **Allergen checks are only as good as the dataset's tags.** Allergens it does not tag, such as sesame, are stored and reported as not checkable rather than silently ignored.
+- **Hinglish and voice are best effort.** Hinglish is handled by the prompt, and voice depends on the browser's speech API, which works best in Chrome and Edge.
+- **Group orders are not built.**
 
 ## AI usage log
 
@@ -182,3 +277,4 @@ Vercel (functions pinned to `sin1`) plus Neon Postgres in Singapore, the nearest
 | 22 Dec | Claude Code (Playwright) | Responsive pass at 375, 768 and 1440 px | Measured sideways overflow on every page and read the screenshots. The landing MCP section and profile grew to 537 and 465 px on a phone, because a grid with no column template sized itself to the code blocks; I made `grid-cols-1` the mobile default. Also stopped the header links and the stamp from wrapping, shortened the profile chip on tablets, capped the landing demo width on tablets, and made the chat box clear the iPhone home bar. |
 | 23 Dec | Claude Code | Fewer "models are busy" errors on free tiers | Probed every model the keys can reach with a real tool call, then a full two-turn order. Added two more Gemini Flash-Lite models (separate daily quotas) and rejected Groq's qwen after it hit its token cap and filled the cart unasked. Tested both AI gateways: Vercel's free credit needs a card, and Neon's needs a paid plan, so the Vercel one is wired in but off. Added "resting" for models out of quota, with unit tests built on the providers' real error texts. Found that I had priced Flash-Lite at a third of its list price, corrected it, and noted the effect on run 1's cost figure. Checked AI Studio: a Google AI Pro trial adds no API quota, and the tightest free limit is 15 requests a minute, so I cut an order turn from 5 model calls to 3 by letting `preview_order` take the dishes; it sets exact quantities so a retry cannot double an order, which the smoke test now checks. Dropped Gemma 4 (14,400 a day) after it was overloaded on every probe, and weighed self-hosting on Colab or a Hugging Face Space: too slow on a T4 or a CPU, and it would not stay up until 31 Jan. |
 | 23 Dec | Claude Code | A designed background instead of a flat grey page | Drew one hand block print motif (a Sanganeri-style flower, `public/cloth.svg`) and laid it under every page as a faint kokum tablecloth, with a haldi-on-kokum colourway for the dark panels; it is a CSS mask, so one tile serves both. Turned the landing's white rules section into a torn printed slip using the existing `.bill` paper. Checked the landing, login, Genie and orders pages at 375 and 1440 px with Playwright: no sideways scroll, and body text stays readable over the print. |
+| 23 Dec | Claude Code (Playwright, Vercel logs) | Eval run 2, fixes for what it found, new screenshots, README rewrite | Read every failing transcript and the production log for intent 4 (a 300-second timeout). Traced #15 and #34 to `preview_order` adding to the cart instead of replacing it, and #34's limit bypass to the model choosing `spending_limit`. Made the cart replace run in one locked transaction, added the 30-second silent-model cutoff, and moved the price limit into Genie's wrapper, read from the user's words. Added unit tests, mock-model cases and a smoke check for each. Rechecked the affected intents on a local build, and kept run 2 as the headline result because it ran before these fixes. |
