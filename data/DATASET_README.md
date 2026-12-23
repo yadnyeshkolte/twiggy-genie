@@ -1,6 +1,6 @@
 # Twiggy Genie dataset (v1)
 
-India AI Open, Round 2, AI Engineer (Build). Seed your Twiggy Commerce API from these files.
+Seed data for the Twiggy Commerce API.
 
 ## Files
 

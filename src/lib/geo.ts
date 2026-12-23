@@ -35,7 +35,7 @@ export function travelMinutes(from: { lat: number; lng: number }, to: { lat: num
   return Math.ceil(PICKUP_MINUTES + (haversineKm(from, to) / RIDER_KMPH) * 60);
 }
 
-/** Delivery ETA = prep time + distance-based travel time (as specified in the brief). */
+/** Delivery ETA = prep time + distance-based travel time (as the spec defines it). */
 export function deliveryEta(prepMinutes: number, travel: number): number {
   return prepMinutes + travel;
 }

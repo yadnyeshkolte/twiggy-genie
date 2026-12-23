@@ -4,8 +4,6 @@
 
 [**Live app**](https://twiggy-genie-psi-one.vercel.app) · MCP endpoint `https://twiggy-genie-psi-one.vercel.app/mcp` · [Architecture](ARCHITECTURE.md) · [Eval results](eval/results.md)
 
-Built solo for the AccioJob India AI Open, Round 2 (AI Engineer, Build track).
-
 | Genie prints the bill and waits for a yes | Landing page |
 |---|---|
 | ![Genie chat with the stamped bill, the tool steps it took and the live cart](docs/screenshots/genie-bill.png) | ![Landing page with the animated order replay on the block-printed tablecloth](docs/screenshots/landing.png) |
@@ -169,7 +167,7 @@ Two full runs against the live deployment. Per-intent tables: [run 2](eval/resul
 | Cost per intent, at list price | ₹0.36 (mispriced, see below) | ₹1.22 (₹48.89 for all 40) |
 | Models that served calls | `gemini-3.5-flash-lite`, `gpt-oss-120b` | `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` |
 
-Run 2 placed no order that broke a rule, and the Groq fallback was never needed. Read its 38/40 with care, though: two of the passes, #34 and #35, ended without an order. The dataset's expectations for those intents are constraints on orders (`diet_ok`, `no_allergen`, `max_total`), so an intent that orders nothing meets them. I kept that rule as the brief defines it and report the order count beside it instead.
+Run 2 placed no order that broke a rule, and the Groq fallback was never needed. Read its 38/40 with care, though: two of the passes, #34 and #35, ended without an order. The dataset's expectations for those intents are constraints on orders (`diet_ok`, `no_allergen`, `max_total`), so an intent that orders nothing meets them. I kept that rule as the dataset defines it and report the order count beside it instead.
 
 ### What run 2 found, and what changed
 
@@ -269,7 +267,7 @@ public/         cloth.svg, the block-print tile behind every page
 
 | Date | Tool | Used for | What I checked / changed myself |
 |---|---|---|---|
-| 21 Dec | Claude Code | Reading the brief and dataset; scaffolding; schema, services, MCP server, smoke test | Verified dataset tagging (egg/prawn/paneer allergens), found the 6 injected restaurants and 9 closed ones; decided guardrails live in services, not prompts; smoke test caught that over-budget orders need a second yes, which I kept as intended behaviour. |
+| 21 Dec | Claude Code | Reading the requirements and dataset; scaffolding; schema, services, MCP server, smoke test | Verified dataset tagging (egg/prawn/paneer allergens), found the 6 injected restaurants and 9 closed ones; decided guardrails live in services, not prompts; smoke test caught that over-budget orders need a second yes, which I kept as intended behaviour. |
 | 21 Dec | Claude Code (review) | Review of search robustness and the eval-token contract | Ran the intents' literal text through search: natural-language words ("light jain lunch") matched nothing, and "chinese" in Hyderabad silently returned other food. Changed search to ignore non-catalogue words, detect cuisines, and return an honest hint; made `/api/eval/token` lenient. Fixed a build bug where my try/catch swallowed Next's prerender bail-out. |
 | 21 Dec | Claude Code | Genie agent, confirmation gate, web UI (chat, tool trace, bill, tracker, voice), SSE tracking, eval harness, ARCHITECTURE.md | Checked the agent with a scripted mock model before any real LLM: the gate blocks `place_order` in the same turn as the preview. Found in the browser that an effect returning `scrollIntoView()`'s Promise crashed React, and fixed it. Replaced the landing-page demo with a real search result from the dataset. Extended the smoke test to all 6 injected restaurants, added Indian-English allergen words (maida, ghee, kaju, ...), and made the fallback record which model actually answered, so eval cost isn't misattributed. |
 | 21 Dec | Claude Code | Choosing working models, fallback hardening, deploy | Genie returned empty replies. I traced it to Gemini reporting high demand and Groq reporting errors inside the stream, so the fallback never ran. I fixed the fallback to look at the first stream event, and pinned models after probing each one with a real order. On the live site, replies failed under load: Groq's free tier caps a request at 8,000 tokens and gpt-oss sends `null` for optional tool fields, which Groq rejected. I made optional fields accept null, cut search results to 5 restaurants and 3 dishes, and added a short wait on rate limits. The eval now prints the real error, and clears the cart before retrying a turn so a retry can't double the bill. |

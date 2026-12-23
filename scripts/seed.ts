@@ -61,7 +61,7 @@ async function main() {
         },
       });
   }
-  // Public demo logins (documented in the README so judges can try the web app).
+  // Public demo logins (documented in the README so anyone can try the web app).
   const { hashPassword } = await import("../src/lib/auth");
   const { CITIES } = await import("../src/lib/geo");
   const DEMO_PASSWORD = "twiggy-demo-2026";

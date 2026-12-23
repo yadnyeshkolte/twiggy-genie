@@ -2,19 +2,20 @@
 
 # Twiggy Genie: rules for working in this repo
 
-A solo hackathon entry for AccioJob India AI Open Round 2 (Build track): food ordering from any AI assistant over MCP. One Next.js app holds the Twiggy Commerce API, a remote MCP server at `/mcp`, and the Genie web chat. Read `README.md` for what it does and `ARCHITECTURE.md` for why.
+Twiggy Genie, a solo project: food ordering from any AI assistant over MCP. One Next.js app holds the Twiggy Commerce API, a remote MCP server at `/mcp`, and the Genie web chat. Read `README.md` for what it does and `ARCHITECTURE.md` for why.
 
 Live: https://twiggy-genie-psi-one.vercel.app (Vercel functions in `sin1`, Neon Postgres in Singapore).
 
-## Hackathon rules (they decide the score)
+## Ground rules
 
-- **Submission:** the real deadline is **26 Dec 2026**. The live link must work in incognito until 31 Jan.
-- **Understand every line:** the author must understand every line shipped, and judges question it in a 20-minute walkthrough. Keep code plain and small, and explain non-obvious choices in a short comment that says *why*.
-- **No copied code:** no code copied from other projects or entrants.
-- **Commit history:** judges read it.
+- **Deadline:** ship by **26 Dec 2026**. The live link must work in incognito until 31 Jan.
+- **Understand every line:** the author must understand and be able to explain every line shipped. Keep code plain and small, and explain non-obvious choices in a short comment that says *why*.
+- **No copied code:** no code copied from other projects.
+- **Commit history:** it is read, so keep it honest.
   - Make small, honest commits with messages that say what changed and why.
   - Spread real work across the days; never backdate or squash history.
   - Commit and push only when asked.
+- **Never mention a competition or contest** in the app, the README, docs, code or commit messages.
 - **No secrets** in the repo or its history: `.env`, `.env.local` and `.vercel/` are gitignored.
   - Never print a key's value. Check a key by its length only.
   - Push env vars to Vercel without echoing them: `grep ^KEY= .env | cut -d= -f2- | vercel env add KEY production --sensitive`.

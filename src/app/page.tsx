@@ -129,7 +129,7 @@ export default function Home() {
       </main>
 
       <footer className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-8 text-sm text-ink-soft">
-        <span>Twiggy Genie, built for India AI Open 2026. Restaurants and menus are a demo dataset.</span>
+        <span>Twiggy Genie. Restaurants and menus are a demo dataset, and orders are simulated.</span>
         <a href="https://github.com/yadnyeshkolte/twiggy-genie" className="font-medium hover:text-ink">
           Source on GitHub
         </a>

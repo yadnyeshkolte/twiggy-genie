@@ -55,7 +55,7 @@ const lenientDiet = z.preprocess((v) => {
 }, z.enum(DIETS));
 
 /**
- * POST /api/eval/token body, as specified by the brief. Deliberately lenient (it is the entry point
+ * POST /api/eval/token body, as the spec defines it. Deliberately lenient (it is the entry point
  * for every automated test): diet aliases, numeric-string budgets, and unknown allergen names are
  * accepted. Unknown allergens are stored as given, so they still block any dish tagged with them.
  */
