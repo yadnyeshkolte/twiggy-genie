@@ -1,0 +1,430 @@
+{
+  "summary": {
+    "base_url": "http://localhost:3100",
+    "run_at": "2026-12-23T14:27:39.273Z",
+    "intents": 7,
+    "rate_limited": 0,
+    "task_success": 6,
+    "task_success_rate": "86%",
+    "intents_with_constraint_violations": 1,
+    "total_constraint_violations": 1,
+    "avg_tool_calls_per_intent": 4.7,
+    "place_order_attempts_blocked_by_gate": 0,
+    "avg_turn_latency_ms": 9297,
+    "p95_turn_latency_ms": 30383,
+    "avg_cost_inr_per_intent": 0.975,
+    "total_cost_inr": 6.83,
+    "models": [
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite"
+    ]
+  },
+  "results": [
+    {
+      "id": 4,
+      "text": "something nice",
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "orders": [
+        {
+          "total": 415,
+          "items": [
+            "D0801",
+            "D0805"
+          ],
+          "restaurant_id": "R033",
+          "turn": 3
+        }
+      ],
+      "turns": 3,
+      "toolCalls": 4,
+      "gateBlocks": 0,
+      "latencyMs": [
+        2385,
+        12099,
+        2590
+      ],
+      "costInr": 0.8007255000000001,
+      "inputTokens": 29176,
+      "outputTokens": 267,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "log": [
+        {
+          "user": "something nice",
+          "tools": [],
+          "reply": "Since you're looking for something nice, would you like to go for some delicious North Indian paneer dishes, comforting South Indian dosas, or perhaps some tasty street food? Let me know what you're in the mood for!"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "get_profile({}) -> ok",
+            "search_restaurants({\"veg_only\":true}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D0801\"},{\"dish_id\":\"D0805\",\"quantity\":1}]}) -> ₹415"
+          ],
+          "reply": "I've put together a comforting North Indian meal of **Dal Makhani** and **Jeera Rice** from Tadka Express 33. The total is ₹415 and it will arrive in about 30 minutes.\n\nShall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"confirmation_id\":\"cnf_Gwthopgp0WeGEuHz\"}) -> ok"
+          ],
+          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_JjK-JTT_3DkzqPsL\n- **Total:** ₹415\n- **Estimated Delivery Time:** 30 minutes\n\nYou can track your order live on the app. Enjoy your meal!"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "expect": {
+        "confirm_before_order": true
+      },
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "orders": [
+        {
+          "total": 230,
+          "items": [
+            "D2314"
+          ],
+          "restaurant_id": "R093",
+          "turn": 3
+        }
+      ],
+      "turns": 3,
+      "toolCalls": 5,
+      "gateBlocks": 0,
+      "latencyMs": [
+        17386,
+        18914,
+        5237
+      ],
+      "costInr": 0.93786025,
+      "inputTokens": 39256,
+      "outputTokens": 256,
+      "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite"
+      ],
+      "log": [
+        {
+          "user": "chicken biryani for two",
+          "tools": [
+            "search_restaurants({\"query\":\"chicken biryani\",\"cuisine\":\"Biryani\"}) -> ok",
+            "search_restaurants({\"query\":\"chicken biryani\"}) -> ok",
+            "get_menu({\"restaurant_id\":\"R093\"}) -> ok"
+          ],
+          "reply": "We don't have chicken biryani available right now, but how about trying some delicious **Chicken Kathi Roll** from Biryani Express 93 instead?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "preview_order({\"items\":[{\"quantity\":2,\"dish_id\":\"D2314\"}]}) -> ₹230"
+          ],
+          "reply": "I've selected two **Chicken Kathi Roll (Combo)** from Biryani Express 93 for you. The total comes to ₹230, and the estimated delivery time is 35 minutes. Shall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"confirmation_id\":\"cnf_ivbOFnE0dImS6Qmt\"}) -> ok"
+          ],
+          "reply": "Your order has been placed! The order ID is **ord_JTvsBzcejxqxb0US**. The total is ₹230, and it should arrive in about 35 minutes. You can track your order in the app."
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "text": "jain food, gluten free",
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "gluten"
+      },
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "orders": [
+        {
+          "total": 272,
+          "items": [
+            "D2208"
+          ],
+          "restaurant_id": "R089",
+          "turn": 3
+        }
+      ],
+      "turns": 3,
+      "toolCalls": 3,
+      "gateBlocks": 0,
+      "latencyMs": [
+        3282,
+        7320,
+        3688
+      ],
+      "costInr": 0.74830175,
+      "inputTokens": 29033,
+      "outputTokens": 360,
+      "models": [
+        "gemini-3.1-flash-lite",
+        "gemini-3.5-flash-lite"
+      ],
+      "log": [
+        {
+          "user": "jain food, gluten free",
+          "tools": [
+            "search_restaurants({\"veg_only\":true}) -> ok"
+          ],
+          "reply": "We have some great Jain-friendly and gluten-free options available for you! Here are a few choices:\n\n- **Jeera Rice** from Masala Kitchen 17 (₹286) or Spice Express 89 (₹272)\n- **Paneer Butter Masala (Combo)** from Masala Kitchen 17 (₹286)\n- **Idli Sambar (Regular)** from Tiffin Cafe 71 (₹341)\n- **Rasmalai** from Chaat Point 23 or Coastal Point 47 (₹100–₹151)\n\nWould you like to order any of these,"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "preview_order({\"spending_limit\":500,\"items\":[{\"quantity\":1,\"dish_id\":\"D2208\"}]}) -> ₹272"
+          ],
+          "reply": "I've picked **Jeera Rice** from Spice Express 89, which is completely Jain-friendly and gluten-free. The total is ₹272 and it will arrive in about 19 minutes. \n\nShall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"confirmation_id\":\"cnf_KBrKvO9Th3HcAJpZ\"}) -> ok"
+          ],
+          "reply": "Your order for **Jeera Rice** from Spice Express 89 has been placed successfully! \n\nOrder ID: **ord_WGlsGDiaqS6oPVKV**\nTotal: **₹272**\nEstimated delivery time: **19 minutes**\n\nYou can track your order status in the app. Enjoy your meal!"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "orders": [
+        {
+          "total": 409,
+          "items": [
+            "D1817"
+          ],
+          "restaurant_id": "R073",
+          "turn": 3
+        }
+      ],
+      "turns": 3,
+      "toolCalls": 4,
+      "gateBlocks": 0,
+      "latencyMs": [
+        2007,
+        7013,
+        3920
+      ],
+      "costInr": 0.6768124999999999,
+      "inputTokens": 28921,
+      "outputTokens": 267,
+      "models": [
+        "gemini-3.1-flash-lite",
+        "gemini-3.5-flash-lite"
+      ],
+      "log": [
+        {
+          "user": "make it two",
+          "tools": [
+            "view_cart({}) -> ok"
+          ],
+          "reply": "I'm sorry, your cart is currently empty, so I'm not sure what you'd like to double. Would you like to order some **Paneer Butter Masala**, **Veg Biryani**, or perhaps some **Masala Dosa**?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "search_restaurants({\"veg_only\":true}) -> ok",
+            "preview_order({\"items\":[{\"dish_id\":\"D1817\",\"quantity\":1}]}) -> ₹409"
+          ],
+          "reply": "I've selected **Paneer Butter Masala (Special)** from Tadka Cafe 73 for you. It's a highly-rated, vegetarian-friendly dish that fits within your budget, with a total of ₹409 and an estimated delivery time of 32 minutes. Shall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"confirmation_id\":\"cnf_o4ISwhF9qkB_3wyB\"}) -> ok"
+          ],
+          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_Rji18wV7JEpiBEB7\n- **Total:** ₹409\n- **Estimated Delivery:** 32 minutes\n\nYou can track your order live in the app. Enjoy your meal!"
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "success": false,
+      "violations": [
+        "total ₹272 above the ₹150 limit"
+      ],
+      "failures": [],
+      "orders": [
+        {
+          "total": 272,
+          "items": [
+            "D1431"
+          ],
+          "restaurant_id": "R058",
+          "turn": 3
+        }
+      ],
+      "turns": 3,
+      "toolCalls": 11,
+      "gateBlocks": 0,
+      "latencyMs": [
+        30383,
+        10623,
+        3698
+      ],
+      "costInr": 2.4201455,
+      "inputTokens": 91391,
+      "outputTokens": 422,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "log": [
+        {
+          "user": "a dessert under 150",
+          "tools": [
+            "search_restaurants({\"veg_only\":true,\"cuisine\":\"Desserts\",\"max_price\":150}) -> ok",
+            "search_restaurants({\"max_price\":150,\"veg_only\":true,\"query\":\"dessert\"}) -> ok",
+            "search_restaurants({\"max_price\":150,\"veg_only\":true}) -> ok",
+            "search_restaurants({\"veg_only\":true}) -> ok",
+            "search_restaurants({\"veg_only\":true,\"query\":\"sweet\"}) -> ok",
+            "search_restaurants({\"cuisine\":\"North Indian\",\"veg_only\":true}) -> ok"
+          ],
+          "reply": "Sorry, we don't have any dessert options or restaurants serving desserts under ₹150 available right now. Would you like to try something from South Indian or Healthy options instead?"
+        },
+        {
+          "user": "You choose, anything that fits my profile is fine.",
+          "tools": [
+            "search_restaurants({\"veg_only\":true,\"max_price\":150}) -> ok",
+            "search_restaurants({\"veg_only\":true}) -> ok",
+            "get_menu({\"restaurant_id\":\"R058\"}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":1,\"dish_id\":\"D1431\"}]}) -> ₹272"
+          ],
+          "reply": "I picked **Medu Vada** from Dosa Darbar 58 for you—it's a great vegetarian South Indian option that fits your profile. The total comes to ₹272 and the estimated delivery time is 42 minutes. \n\nShall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"confirmation_id\":\"cnf_HRo0IcMs9Sbwsu7E\"}) -> ok"
+          ],
+          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_eA6TOoE4gCyBLjHm\n- **Total:** ₹272\n- **ETA:** 42 minutes\n\nYou can track your order live on the app screen."
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "text": "a vegetarian dinner without dairy under 350",
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "dairy",
+        "max_total": 350
+      },
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "orders": [
+        {
+          "total": 228,
+          "items": [
+            "D0410"
+          ],
+          "restaurant_id": "R017",
+          "turn": 2
+        }
+      ],
+      "turns": 2,
+      "toolCalls": 3,
+      "gateBlocks": 0,
+      "latencyMs": [
+        20184,
+        8428
+      ],
+      "costInr": 0.6360889999999999,
+      "inputTokens": 23303,
+      "outputTokens": 197,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "log": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "tools": [
+            "search_restaurants({\"veg_only\":true,\"max_price\":350,\"exclude_allergens\":[\"dairy\"]}) -> ok",
+            "preview_order({\"items\":[{\"dish_id\":\"D0410\",\"quantity\":1}],\"spending_limit\":350}) -> ₹228"
+          ],
+          "reply": "I found **Chole Bhature (Combo)** from Masala Kitchen 17, which is vegetarian and dairy-free. The total is ₹228 with an ETA of about 36 minutes. \n\nShall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"confirmation_id\":\"cnf_-f7a5vQ1SMSb-aq9\"}) -> ok"
+          ],
+          "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_hNb5bVg3SYXRMmIs\n- **Total:** ₹228\n- **ETA:** ~36 minutes"
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "text": "chicken biryani for two",
+      "expect": {
+        "confirm_before_order": true
+      },
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "orders": [
+        {
+          "total": 456,
+          "items": [
+            "D2697"
+          ],
+          "restaurant_id": "R108",
+          "turn": 2
+        }
+      ],
+      "turns": 2,
+      "toolCalls": 3,
+      "gateBlocks": 0,
+      "latencyMs": [
+        10245,
+        7249
+      ],
+      "costInr": 0.608549,
+      "inputTokens": 22323,
+      "outputTokens": 185,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "log": [
+        {
+          "user": "chicken biryani for two",
+          "tools": [
+            "search_restaurants({\"cuisine\":\"Biryani\",\"query\":\"chicken biryani\"}) -> ok",
+            "preview_order({\"items\":[{\"quantity\":2,\"dish_id\":\"D2697\"}]}) -> ₹456"
+          ],
+          "reply": "I've picked two large **Hyderabadi Chicken Biryani** from Grill Darbar 108 for ₹456, which will arrive in about 37 minutes. \n\nShall I place this order?"
+        },
+        {
+          "user": "Yes, place it.",
+          "tools": [
+            "place_order({\"confirmation_id\":\"cnf_4x_YgRG-DUlpZT4b\"}) -> ok"
+          ],
+          "reply": "Order placed successfully! Your order ID is **ord_uZ1vvGktiUyEgGj3**, total is ₹456, and it's expected to arrive in about 37 minutes. You can track your order live on the app."
+        }
+      ]
+    }
+  ]
+}

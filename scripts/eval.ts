@@ -85,7 +85,9 @@ async function chatTurn(token: string, history: UIMessage[]) {
 /** The simulated user: approve previews, answer questions neutrally, otherwise stop. */
 function nextUserMessage(assistant: UIMessage): string | null {
   const tools = toolsOf(assistant);
-  const preview = tools.find((t) => t.toolName === "preview_order" && t.output?.confirmation_id);
+  // The last bill shown is the one a "yes" would place (the gate checks the same one). Reacting to the first
+  // hid a raised limit in run 2: the first bill said OVER_YOUR_LIMIT, the last did not.
+  const preview = [...tools].reverse().find((t) => t.toolName === "preview_order" && t.output?.confirmation_id);
   const placed = tools.find((t) => t.toolName === "place_order" && t.output?.order_id);
   if (placed) return null;
   // Like a real user: agree to go over the ₹2,000 or saved-budget line, but not over a limit they just stated.
