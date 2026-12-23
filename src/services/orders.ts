@@ -5,7 +5,7 @@ import type { Order, User } from "@/db/schema";
 import { DomainError, notFound } from "@/lib/errors";
 import { HIGH_VALUE_THRESHOLD, orderWarnings, unenforceableAllergens } from "@/lib/guardrails";
 import { CANCELLABLE, SIM_SPEED, orderState } from "@/lib/simulator";
-import { assertDishAllowed, cartRows, setCartItems, viewCart } from "./cart";
+import { assertDishAllowed, cartRows, lockCart, setCartItems, viewCart } from "./cart";
 import { fullAddress } from "@/lib/geo";
 
 export const CONFIRMATION_TTL_MS = 10 * 60 * 1000;
@@ -62,6 +62,8 @@ export async function previewOrder(user: User, spendingLimit?: number, items?: {
 /** Step 2. Only succeeds with a valid, unexpired, unused confirmation for this exact cart. */
 export async function placeOrder(user: User, confirmationId: string, acknowledgeWarnings = false) {
   return db.transaction(async (tx) => {
+    // Hold the cart still: a friend's dish added mid-order waits, instead of being cleared without being ordered.
+    await lockCart(tx, user.id);
     const [conf] = await tx
       .select()
       .from(schema.orderConfirmations)
@@ -76,7 +78,7 @@ export async function placeOrder(user: User, confirmationId: string, acknowledge
       throw new DomainError("CONFIRMATION_EXPIRED", "This confirmation has expired. Call preview_order again and re-confirm with the user.");
     }
 
-    const cart = await viewCart(user);
+    const cart = await viewCart(user, tx);
     if (cart.cart_hash !== conf.cartHash || cart.items.length === 0) {
       throw new DomainError("CART_CHANGED", "The cart changed after preview. Call preview_order again and re-confirm with the user.");
     }
@@ -87,7 +89,7 @@ export async function placeOrder(user: User, confirmationId: string, acknowledge
       );
     }
     // Re-check every rule at order time: the restaurant may have closed or the profile may have changed.
-    const rows = await cartRows(user.id);
+    const rows = await cartRows(user.id, tx);
     for (const { dish, restaurant } of rows) assertDishAllowed(user, dish, restaurant);
 
     const used = await tx
@@ -113,6 +115,8 @@ export async function placeOrder(user: User, confirmationId: string, acknowledge
       })
       .returning();
     await tx.delete(schema.cartItems).where(eq(schema.cartItems.userId, user.id));
+    // The group link has done its job; an old link must not add to the host's next cart.
+    await tx.update(schema.groupOrders).set({ closedAt: new Date() }).where(and(eq(schema.groupOrders.hostId, user.id), isNull(schema.groupOrders.closedAt)));
     return orderView(order, cart.restaurant!.name);
   });
 }

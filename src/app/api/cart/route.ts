@@ -1,5 +1,9 @@
 import { withUser } from "@/lib/api";
-import { clearCart, viewCart } from "@/services/cart";
+import { clearCart } from "@/services/cart";
+import { cartForWeb } from "@/services/groups";
 
-export const GET = withUser(async (user) => viewCart(user));
-export const DELETE = withUser(async (user) => clearCart(user));
+export const GET = withUser(async (user) => cartForWeb(user));
+export const DELETE = withUser(async (user) => {
+  await clearCart(user);
+  return cartForWeb(user);
+});

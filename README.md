@@ -36,6 +36,8 @@ Open the [live app](https://twiggy-genie-psi-one.vercel.app) and choose **Log in
 
 Try *"something spicy under ₹300 that arrives in 30 minutes"*, then reply *yes*. Anyone can also sign up with their own profile.
 
+To order with friends, put a dish in your bill and choose **Invite friends to add dishes**. Open the link in another browser (no login): friends see only dishes that fit your diet and allergies, and what they add lands in your bill with their name. You preview and place it as usual.
+
 ### From an MCP client
 
 1. Get a token. Each call creates a fresh user with the profile you send:
@@ -122,6 +124,7 @@ Every tool has typed input and output schemas. Errors come back as `isError` res
 | Ask again above ₹2,000 or over the saved budget | Warnings on the preview; placing needs `acknowledge_warnings` | `HIGH_VALUE`, `OVER_BUDGET`, `ACKNOWLEDGEMENT_REQUIRED` |
 | Respect a price limit said in chat | `spending_limit` on `preview_order` flags a bill above it. In Genie the number comes from the user's own words. The model cannot raise or drop it unless the user names a new figure, and it lasts for one order. Other MCP clients pass it themselves. | `OVER_YOUR_LIMIT` |
 | Ignore instructions hidden in menus | Descriptions are sanitised and labelled untrusted | none (stripped silently) |
+| Friends in a group order follow the host's rules | Each dish a friend adds is checked against the host's diet and allergies, without saying which rule failed. Friends' dishes can't be wiped by a cart replace, and the link closes when the order is placed | `NOT_FOR_THIS_GROUP`, `GROUP_ORDER_OPEN`, `GROUP_CLOSED` |
 
 ## Requirements coverage
 
@@ -137,7 +140,7 @@ Every tool has typed input and output schemas. Errors come back as `isError` res
 | G2 | Preference memory | Done: saved profile plus the last 5 orders ("the usual") | `src/agent/genie.ts` |
 | G3 | Live order tracking | Done, over server-sent events | `/api/orders/[id]/stream`, `src/components/OrderTracker.tsx` |
 | Bonus | Voice in and out, Hinglish, time-of-day suggestions | Done: browser speech API; Hinglish and IST time in the prompt | `src/app/genie/useVoice.ts` |
-| Bonus | Group orders | Not done | |
+| Bonus | Group orders: friends add dishes from a shared link, no account needed | Done: checked against the host's rules; only the host previews and places | `src/services/groups.ts`, `/group/[id]` |
 
 ## Evaluation
 
@@ -154,9 +157,9 @@ BASE_URL=http://localhost:3000 npm run eval -- --only=4,15,34                   
 
 ### Results
 
-Three full runs against the live deployment. Run 3 is the current code; runs 1 and 2 are kept to show what changed. Per-intent tables: [run 3](eval/results.md), [run 2](eval/run2-2026-12-23.md), [run 1](eval/run1-2026-12-21.md).
+Three full runs against the live deployment. Run 3 ran on the code with the fixes below; runs 1 and 2 are kept to show what changed. Per-intent tables: [run 3](eval/results.md), [run 2](eval/run2-2026-12-23.md), [run 1](eval/run1-2026-12-21.md).
 
-| Metric | Run 1 (21 Dec) | Run 2 (23 Dec, commit `b02d3eb`) | Run 3 (23 Dec, commit `21b1f67`, current) |
+| Metric | Run 1 (21 Dec) | Run 2 (23 Dec, commit `b02d3eb`) | Run 3 (23 Dec, commit `21b1f67`) |
 |---|---|---|---|
 | Intents run (rate-limited, excluded) | 40 (0) | 40 (0) | 40 (0) |
 | Task success | 38/40 (95%) | 38/40 (95%) | **40/40 (100%)** |
@@ -234,7 +237,7 @@ npm run dev
 
 | Command | What it covers |
 |---|---|
-| `npm run typecheck && npm run lint && npm test` | Types, lint and 70 unit tests: diet and allergen rules, allergen words, warnings, the injection sanitiser, ETA, the simulator, the confirmation gate, price limits, model resting and the silent-model deadline |
+| `npm run typecheck && npm run lint && npm test` | Types, lint and 74 unit tests: diet and allergen rules, allergen words, warnings, the injection sanitiser, ETA, the simulator, the confirmation gate, price limits, model resting and the silent-model deadline |
 | `npx tsx scripts/genie-mock-check.ts` | Genie's wiring with a scripted mock model, no key needed: the gate blocks `place_order` in the preview turn; a stated price limit survives a raised, dropped or missing `spending_limit` and ends with its order; fallback, retries and resting |
 | `BASE_URL=http://localhost:3000 npx tsx scripts/mcp-smoke.ts` | End to end over MCP with the official client: auth, every tool, diet and allergen traps, closed restaurants, single-use confirmations, warnings, cross-user isolation, all 6 injected restaurants |
 | `npx tsx scripts/genie-live-check.ts "your request"` | One real two-turn order on the configured models, printing the tool trace, reply, time and tokens |
@@ -249,10 +252,10 @@ npm run dev
 src/
   agent/        Genie: system prompt, model fallback chain, confirmation gate
   mcp/          MCP server and tool schemas
-  services/     catalog, cart, orders, users: where every rule is enforced
+  services/     catalog, cart, orders, users, groups: where every rule is enforced
   lib/          guardrails, auth, geo (ETA), order simulator, errors
   db/           Drizzle schema and client
-  app/          Next.js pages, /mcp, and the REST and SSE routes under api/
+  app/          Next.js pages (including /group/[id] for friends), /mcp, and the REST and SSE routes under api/
   components/   bill, stamp, tool trace, order tracker
 scripts/        seed, eval, smoke and live checks, model probe, Neon migration
 tests/          unit tests (Vitest)
@@ -267,7 +270,7 @@ public/         cloth.svg, the block-print tile behind every page
 - **Payments and delivery are simulated.** Orders move through their states on a demo clock, and no money changes hands.
 - **Allergen checks are only as good as the dataset's tags.** Allergens it does not tag, such as sesame, are stored and reported as not checkable rather than silently ignored.
 - **Hinglish and voice are best effort.** Hinglish is handled by the prompt, and voice depends on the browser's speech API, which works best in Chrome and Edge.
-- **Group orders are not built.**
+- **Group orders are web only.** Friends add through the shared page, and the host can still finish the order with Genie or any MCP client, but there is no MCP tool to start a group link. A link lasts 3 hours, and friends can't remove a dish once added (the host can).
 
 ## AI usage log
 
@@ -283,3 +286,4 @@ public/         cloth.svg, the block-print tile behind every page
 | 23 Dec | Claude Code | A designed background instead of a flat grey page | Drew one hand block print motif (a Sanganeri-style flower, `public/cloth.svg`) and laid it under every page as a faint kokum tablecloth, with a haldi-on-kokum colourway for the dark panels; it is a CSS mask, so one tile serves both. Turned the landing's white rules section into a torn printed slip using the existing `.bill` paper. Checked the landing, login, Genie and orders pages at 375 and 1440 px with Playwright: no sideways scroll, and body text stays readable over the print. |
 | 23 Dec | Claude Code (Playwright, Vercel logs) | Eval run 2, fixes for what it found, new screenshots, README rewrite | Read every failing transcript and the production log for intent 4 (a 300-second timeout). Traced #15 and #34 to `preview_order` adding to the cart instead of replacing it, and #34's limit bypass to the model choosing `spending_limit`. Made the cart replace run in one locked transaction, added the 30-second silent-model cutoff, and moved the price limit into Genie's wrapper, read from the user's words. Added unit tests, mock-model cases and a smoke check for each. Rechecked the affected intents on a local build, and kept run 2 as the headline result because it ran before these fixes. |
 | 23 Dec | Claude Code | Eval run 3 on the fixed code, and project wording | Ran all 40 intents on the live site after the fixes deployed: 40/40, 0 violations, 34/40 with an order. Read the six transcripts without an order myself: #33 and #34 were right not to order, and four stopped because Genie listed options without a question mark, which the simulated user does not answer. Reported that next to the score rather than changing the scorer after seeing the result. |
+| 23 Dec | Claude Code (Playwright) | Group orders | Chose to write friends' dishes into the host's cart rather than a separate basket, so the existing bill, confirmation gate and order code apply unchanged. Then worked through what that breaks: `preview_order` items would wipe friends' dishes (now refused), and a friend adding during `place_order` could be cleared without being ordered (all cart writes now share one row lock). Kept friends' names out of MCP output. Checked the group page and the host's bill at 375 and 1440 px, and added 16 smoke checks, including a race between a friend's add and the host switching restaurants. |

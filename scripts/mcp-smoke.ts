@@ -160,8 +160,68 @@ async function main() {
   const prof = await ses.call("get_profile", {});
   check("maida maps to gluten; sesame reported as not checkable", prof.data.allergens.includes("gluten") && prof.data.allergens_not_checkable.includes("sesame"));
 
+  await groupOrderChecks();
+
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
   process.exit(failures ? 1 : 0);
+}
+
+/** Group orders: friends add through a public link, checked against the host's rules, and the host places it. */
+async function groupOrderChecks() {
+  const hostToken = await token({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 5000 });
+  const host = await connect(hostToken);
+  const rest = async (path: string, init: RequestInit = {}, auth = true) => {
+    const res = await fetch(`${BASE}${path}`, { ...init, headers: { "content-type": "application/json", ...(auth ? { Authorization: `Bearer ${hostToken}` } : {}) } });
+    return { status: res.status, data: (await res.json()) as Record<string, any> };
+  };
+  const guestAdd = (id: string, name: string, dishId: string, quantity = 1) =>
+    rest(`/api/groups/${id}/items`, { method: "POST", body: JSON.stringify({ name, dish_id: dishId, quantity }) }, false);
+
+  const menu = (await host.call("get_menu", { restaurant_id: "R001" })).data.dishes;
+  const safe = menu.filter((d: any) => d.safe_for_you).sort((a: any, b: any) => a.price - b.price);
+  const unsafe = menu.find((d: any) => d.blocked_reasons.includes("DIET_VIOLATION"));
+  const otherMenu = (await host.call("get_menu", { restaurant_id: "R003" })).data.dishes.find((d: any) => d.safe_for_you);
+
+  check("group: needs a dish in the cart first", (await rest("/api/groups", { method: "POST" })).data.error?.code === "CART_EMPTY");
+  await host.call("add_to_cart", { dish_id: safe[0].id });
+  const link = await rest("/api/groups", { method: "POST" });
+  const id = link.data.group_id as string;
+  check("group: host gets a share link", link.status === 200 && /^grp_/.test(id ?? ""), link.data);
+
+  const view = await rest(`/api/groups/${id}`, {}, false);
+  const shown = JSON.stringify(view.data);
+  check("group: link works without login", view.status === 200 && view.data.open === true);
+  check("group: friends see only dishes that fit the host", view.data.menu.every((d: any) => menu.find((m: any) => m.id === d.dish_id)?.safe_for_you));
+  check("group: host's allergies, diet and contact details stay private", !/peanut|allergen|email|address|budget|"diet"/i.test(shown), shown.slice(0, 200));
+
+  const add = await guestAdd(id, "Ravi", safe[1].id, 2);
+  check("group: a friend adds a dish", add.status === 200 && add.data.items.some((i: any) => i.added_by.includes("Ravi")), add.data);
+  const blocked = await guestAdd(id, "Ravi", unsafe.id);
+  check("group: a dish breaking the host's diet is refused, without saying why", blocked.data.error?.code === "NOT_FOR_THIS_GROUP" && !/veg|diet/i.test(blocked.data.error.message.replace(unsafe.name, "")), blocked.data);
+  check("group: a dish from another restaurant is refused", (await guestAdd(id, "Ravi", otherMenu.id)).data.error?.code === "NOT_ON_THIS_MENU");
+  check("group: a name is required", (await guestAdd(id, "   ", safe[1].id)).data.error?.code === "INVALID_NAME");
+
+  const cart = await host.call("view_cart");
+  check("group: MCP view_cart has the friend's dish but not their name", cart.data.items.length === 2 && !JSON.stringify(cart.data).includes("Ravi"));
+  check("group: web cart shows who added what", (await rest("/api/cart")).data.items.some((i: any) => i.added_by?.includes("Ravi")));
+  check("group: replacing the cart with preview items is refused", (await host.call("preview_order", { items: [{ dish_id: safe[0].id }] })).data.error?.code === "GROUP_ORDER_OPEN");
+
+  const first = await host.call("preview_order", {});
+  await guestAdd(id, "Meera", safe[2].id);
+  const stale = await host.call("place_order", { confirmation_id: first.data.confirmation_id, acknowledge_warnings: true });
+  check("group: a dish added after the preview invalidates it", stale.data.error?.code === "CART_CHANGED", stale.data);
+  const second = await host.call("preview_order", {});
+  const placed = await host.call("place_order", { confirmation_id: second.data.confirmation_id, acknowledge_warnings: true });
+  check("group: the host places the whole group order", placed.data.status === "PLACED" && placed.data.items.length === 3, placed.data);
+  check("group: placing the order closes the link", (await guestAdd(id, "Late", safe[0].id)).status === 410);
+
+  // A friend's add racing the host's switch to another restaurant: either may win, the cart never mixes.
+  await host.call("add_to_cart", { dish_id: safe[0].id });
+  const id2 = (await rest("/api/groups", { method: "POST" })).data.group_id;
+  await Promise.all([guestAdd(id2, "Ravi", safe[1].id), host.call("add_to_cart", { dish_id: otherMenu.id, replace_cart: true })]);
+  const after = (await host.call("view_cart")).data;
+  const restaurantsInCart = new Set(after.items.map((i: any) => (menu.some((m: any) => m.id === i.dish_id) ? "R001" : "other")));
+  check("group: a race with the host switching restaurants never mixes the cart", restaurantsInCart.size === 1, after.items);
 }
 
 main().catch((e) => {

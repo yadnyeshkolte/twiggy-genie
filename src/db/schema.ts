@@ -97,9 +97,33 @@ export const cartItems = pgTable(
       .notNull()
       .references(() => dishes.id),
     quantity: integer("quantity").notNull(),
+    // Names of friends who added this dish through a group order link; empty when the user added it.
+    addedBy: text("added_by").array().notNull().default([]),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.dishId] })],
+);
+
+/**
+ * A group order: the host shares a link, and friends add dishes from the same restaurant straight into
+ * the host's cart, checked against the host's diet and allergies. The id is the link's secret. Only the
+ * host previews and places the order; placing it closes the link.
+ */
+export const groupOrders = pgTable(
+  "group_orders",
+  {
+    id: text("id").primaryKey(), // grp_<random>
+    hostId: uuid("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    restaurantId: text("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("group_orders_host_idx").on(t.hostId)],
 );
 
 /**

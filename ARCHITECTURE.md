@@ -84,6 +84,7 @@ sequenceDiagram
 | Ask again above ₹2,000 (M5) | `preview_order` warnings, `place_order` | `HIGH_VALUE` (and `OVER_BUDGET`, `OVER_YOUR_LIMIT`) need `acknowledge_warnings: true`, which the agent may set only after a second yes |
 | Always preview and wait for "yes" (M4) | `agent/policy.ts` (Genie) and `place_order` (everyone) | Genie's gate also requires the preview to come from an earlier turn and the latest user message to be an explicit yes, so a model can't preview and place in one breath |
 | Ignore injected restaurant text (M5) | `sanitizeDescription`, the order schema | Instruction-like sentences are removed from descriptions and flagged; the delivery address is never a tool input, only the profile's |
+| Friends in a group order follow the host's rules | `services/groups.ts` `addGuestDish` | Each add goes through the host's `assertDishAllowed`, must come from the group's restaurant, and is refused once the link is closed or expired. Refusals don't say why, so the link never reveals the host's allergies |
 | Per-user auth (M3) | `lib/auth.ts`, every service query | Opaque tokens stored as SHA-256; every cart, confirmation and order query filters by `user_id` |
 
 ## Data model
@@ -97,6 +98,8 @@ erDiagram
   restaurants ||--o{ dishes : serves
   restaurants ||--o{ orders : receives
   dishes ||--o{ cart_items : "in"
+  users ||--o{ group_orders : hosts
+  restaurants ||--o{ group_orders : "for"
   order_confirmations ||--o| orders : "used by"
 
   users {
@@ -143,6 +146,14 @@ erDiagram
     uuid user_id PK
     text dish_id PK
     int quantity
+    text_arr added_by "friends' names, empty if the user added it"
+  }
+  group_orders {
+    text id PK "grp_..., the share link's secret"
+    uuid host_id FK
+    text restaurant_id FK
+    timestamptz expires_at "3 hours"
+    timestamptz closed_at "set when the order is placed"
   }
   order_confirmations {
     text id PK "cnf_..."
@@ -187,6 +198,9 @@ ETA = the dish's prep minutes (the slowest item in the cart) + travel minutes, w
 - **`is_open` is authoritative; `open_hours` is informational.** The dataset's `is_open` flag is what decides whether a restaurant can take orders, so behaviour is reproducible for graders regardless of the time of day.
 - **Cancellation only before pickup.** Allowed while PLACED, ACCEPTED or PREPARING; refused once OUT_FOR_DELIVERY.
 - **Free-tier LLMs with fallback.** Three Gemini Flash-Lite models first (Google counts free requests per model per day, so each is its own allowance), then two Groq models, if a call fails before streaming starts or its stream opens with an error. A model that sends nothing within 30 seconds is cut off through its own abort signal and the next one is asked; before this, a silent model held the request until Vercel's 300-second limit and the user got no reply (eval run 2, intent 4). A model out of daily quota rests for 15 minutes and an overloaded or silent one for 30 seconds, so later steps skip it instead of failing on it first every time; the rests are in memory per server instance, which is enough because a new instance relearns them with one failed call. Vercel AI Gateway can be added as a last tier with one env var. If all of them are rate-limited, the wrapper waits out the advertised delay (at most 8 s) once and tries again. Groq rejects any request above 8,000 tokens on the free tier, so search results are kept compact (5 restaurants and 3 dishes by default). Every call records which model served it, so eval cost and latency are attributed correctly. Cost is reported at list price even when the free tier makes it ₹0.
+
+- **Group orders write into the host's cart, not a separate basket.** The host's bill, preview, confirmation gate and order stay exactly as they are, so a group order is checked by the same code as any other order. Friends need no account: the unguessable link is the key. The cost is that the host's cart is now written by several people. Every cart write takes a lock on the host's user row (`lockCart`), and `place_order` checks the cart hash, places the order, clears the cart and closes the link under that one lock. So a dish added mid-order waits and goes into the next cart, instead of being cleared without being ordered, and a dish added after the preview makes the old confirmation fail with `CART_CHANGED`. `preview_order` with `items` replaces the cart, so it is refused with `GROUP_ORDER_OPEN` while friends' dishes are in it; the error tells the model to use `add_to_cart` or `update_cart_item` instead.
+- **Friends' names never reach a model.** They are free text from a public page, so `view_cart` over MCP leaves out `added_by`; only the web app's cart route (`cartForWeb`) shows them. Names are limited to letters, digits and simple punctuation, up to 30 characters.
 
 ## Security notes
 

@@ -13,6 +13,9 @@ const STATUS: Record<string, number> = {
   CART_CHANGED: 409,
   CART_HAS_OTHER_RESTAURANT: 409,
   CONFIRMATION_ALREADY_USED: 409,
+  GROUP_ORDER_OPEN: 409,
+  GROUP_CART_MOVED: 409,
+  GROUP_CLOSED: 410,
   GENIE_UNAVAILABLE: 503,
 };
 
@@ -31,6 +34,18 @@ export function errorResponse(e: unknown) {
   }
   console.error(e);
   return NextResponse.json({ error: { code: "INTERNAL", message: "Something went wrong." } }, { status: 500 });
+}
+
+/** Wrap a route anyone may call (a group order link): no login, the same JSON errors. */
+export function publicRoute<C>(fn: (req: Request, ctx: C) => Promise<unknown>) {
+  return async (req: Request, ctx: C) => {
+    await connection();
+    try {
+      return NextResponse.json(await fn(req, ctx));
+    } catch (e) {
+      return errorResponse(e);
+    }
+  };
 }
 
 /** Wrap a route body: resolves the caller (Bearer token or session cookie) and maps errors to JSON. */

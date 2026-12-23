@@ -35,7 +35,10 @@ export type CartItem = {
   spice_level: number;
   allergens: string[];
   problems: string[];
+  added_by?: string[]; // friends who added it through a group order link
 };
+
+export type GroupLink = { group_id: string; path: string; expires_at: string };
 
 export type Cart = {
   restaurant: { id: string; name: string; is_open: boolean } | null;
@@ -45,6 +48,7 @@ export type Cart = {
   eta_minutes: number | null;
   budget: number;
   warnings: string[];
+  group?: GroupLink | null; // an open group order link for this cart
 };
 
 export type Order = {

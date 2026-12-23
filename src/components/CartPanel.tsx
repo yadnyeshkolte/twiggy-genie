@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type Cart, api, rupees } from "@/lib/client/api";
+import { type Cart, type GroupLink, api, rupees } from "@/lib/client/api";
 import { DietMark } from "./DietMark";
 import { Stamp } from "./Stamp";
 
@@ -9,6 +9,9 @@ import { Stamp } from "./Stamp";
 export function useCart(version: number) {
   const [cart, setCart] = useState<Cart | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [tick, setTick] = useState(0);
+  const sharing = !!cart?.group;
 
   useEffect(() => {
     let live = true;
@@ -18,7 +21,14 @@ export function useCart(version: number) {
     return () => {
       live = false;
     };
-  }, [version]);
+  }, [version, tick]);
+
+  // While a group order link is open, friends change the cart from elsewhere: refresh every 5 seconds.
+  useEffect(() => {
+    if (!sharing) return;
+    const t = setInterval(() => setTick((n) => n + 1), 5000);
+    return () => clearInterval(t);
+  }, [sharing]);
 
   async function setQty(dishId: string, quantity: number) {
     setError(null);
@@ -28,12 +38,21 @@ export function useCart(version: number) {
       setError((e as { message: string }).message);
     }
   }
-  return { cart, error, setQty };
+  async function share(on: boolean) {
+    setError(null);
+    try {
+      await api<GroupLink | { stopped: true }>("/api/groups", { method: on ? "POST" : "DELETE" });
+      setCart(await api<Cart>("/api/cart"));
+    } catch (e) {
+      setError((e as { message: string }).message);
+    }
+  }
+  return { cart, error, setQty, share };
 }
 
 /** The live cart, printed as a bill, with the constraints Twiggy checks it against. */
 export function CartPanel({ state, stamp }: { state: ReturnType<typeof useCart>; stamp: string[] }) {
-  const { cart, error, setQty } = state;
+  const { cart, error, setQty, share } = state;
   const empty = cart && cart.items.length === 0;
   return (
     <section aria-label="Your cart" className="bill px-5 pt-5 pb-6">
@@ -87,6 +106,7 @@ export function CartPanel({ state, stamp }: { state: ReturnType<typeof useCart>;
                   </QtyButton>
                   <span className="ml-1">at {rupees(i.unit_price)}</span>
                 </div>
+                {!!i.added_by?.length && <p className="mt-1 pl-5.5 text-xs text-ink-soft">Added by {i.added_by.join(", ")}</p>}
                 {i.problems.length > 0 && <p className="mt-1 text-xs text-chilli">{i.problems.join(" ")}</p>}
               </li>
             ))}
@@ -97,6 +117,7 @@ export function CartPanel({ state, stamp }: { state: ReturnType<typeof useCart>;
           </div>
           {cart.warnings.includes("HIGH_VALUE") && <Note>Above ₹2,000, so Genie will ask you to confirm the amount.</Note>}
           {cart.warnings.includes("OVER_BUDGET") && <Note>Over your {rupees(cart.budget)} budget, so Genie will check with you first.</Note>}
+          <OrderTogether group={cart.group ?? null} restaurant={cart.restaurant?.name ?? ""} onShare={share} />
         </>
       )}
       {error && <p role="alert" className="mt-3 text-xs text-chilli">{error}</p>}
@@ -121,5 +142,39 @@ function Tick() {
     <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 text-pudina" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
       <path d="m3 8.5 3 3 7-7" />
     </svg>
+  );
+}
+
+/** Share a link so friends can add dishes from this restaurant to this cart. Only you preview and place it. */
+function OrderTogether({ group, restaurant, onShare }: { group: GroupLink | null; restaurant: string; onShare: (on: boolean) => Promise<void> }) {
+  const [copied, setCopied] = useState(false);
+  const url = group && typeof window !== "undefined" ? `${window.location.origin}${group.path}` : "";
+
+  async function copy() {
+    await navigator.clipboard.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  if (!group) {
+    return (
+      <button onClick={() => onShare(true)} className="mt-4 w-full rounded-lg border border-kokum px-3 py-2 text-sm font-semibold text-kokum hover:bg-kokum hover:text-white">
+        Invite friends to add dishes
+      </button>
+    );
+  }
+  return (
+    <div className="mt-4 border-t border-dashed border-steel-dark pt-3 text-sm">
+      <p className="leading-snug">Friends can add dishes from {restaurant} with this link until you place the order. Each dish is checked against your food rules.</p>
+      <div className="mt-2 flex gap-2">
+        <input readOnly value={url} aria-label="Group order link" onFocus={(e) => e.currentTarget.select()} className="font-print min-w-0 flex-1 rounded-md border border-steel-dark bg-white px-2 py-1.5 text-xs" />
+        <button onClick={copy} className="shrink-0 rounded-md bg-kokum px-3 py-1.5 text-xs font-semibold text-white hover:bg-kokum-dark">
+          {copied ? "Copied" : "Copy link"}
+        </button>
+      </div>
+      <button onClick={() => onShare(false)} className="mt-2 text-xs text-ink-soft underline hover:text-ink">
+        Stop sharing
+      </button>
+    </div>
   );
 }

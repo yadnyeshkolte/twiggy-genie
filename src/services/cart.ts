@@ -23,8 +23,28 @@ function assertDishAllowed(user: User, dish: typeof schema.dishes.$inferSelect, 
   }
 }
 
-async function cartRows(userId: string) {
-  return db
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Serialise every change to one user's cart. Friends add through a group link while the host changes the
+ * cart or places the order, so each writer takes this row lock first and the others wait their turn.
+ */
+export async function lockCart(tx: Tx, userId: string) {
+  await tx.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, userId)).for("update");
+}
+
+/** Replacing the cart would silently drop dishes friends added through a group link, so it is refused. */
+function assertNoFriendsDishes(rows: { item: { addedBy: string[] } }[]) {
+  if (rows.some((r) => r.item.addedBy.length > 0)) {
+    throw new DomainError(
+      "GROUP_ORDER_OPEN",
+      "Friends have added dishes to this cart through a group order link, and replacing the cart would remove them. Use add_to_cart or update_cart_item instead, then call preview_order without items.",
+    );
+  }
+}
+
+async function cartRows(userId: string, q: typeof db | Tx = db) {
+  return q
     .select({ item: schema.cartItems, dish: schema.dishes, restaurant: schema.restaurants })
     .from(schema.cartItems)
     .innerJoin(schema.dishes, eq(schema.dishes.id, schema.cartItems.dishId))
@@ -42,8 +62,8 @@ export function hashCart(lines: { dishId: string; quantity: number; unitPrice: n
   return createHash("sha256").update(canonical).digest("hex");
 }
 
-export async function viewCart(user: User) {
-  const rows = await cartRows(user.id);
+export async function viewCart(user: User, q: typeof db | Tx = db) {
+  const rows = await cartRows(user.id, q);
   const profile = { diet: user.diet as Diet, allergens: user.allergens };
   const items = rows.map(({ item, dish, restaurant }) => ({
     dish_id: dish.id,
@@ -83,29 +103,33 @@ export async function addToCart(user: User, dishId: string, quantity = 1, replac
   const { dish, restaurant } = await getRestaurantAndDish(dishId);
   assertDishAllowed(user, dish, restaurant);
 
-  const current = await cartRows(user.id);
-  const otherRestaurant = current.find((r) => r.restaurant.id !== restaurant.id)?.restaurant;
-  if (otherRestaurant) {
-    if (!replaceCart) {
-      throw new DomainError(
-        "CART_HAS_OTHER_RESTAURANT",
-        `The cart already has items from ${otherRestaurant.name}. A cart can only hold one restaurant; ask the user, then retry with replace_cart=true to start a new cart.`,
-      );
+  await db.transaction(async (tx) => {
+    await lockCart(tx, user.id);
+    const current = await cartRows(user.id, tx);
+    const otherRestaurant = current.find((r) => r.restaurant.id !== restaurant.id)?.restaurant;
+    if (otherRestaurant) {
+      if (!replaceCart) {
+        throw new DomainError(
+          "CART_HAS_OTHER_RESTAURANT",
+          `The cart already has items from ${otherRestaurant.name}. A cart can only hold one restaurant; ask the user, then retry with replace_cart=true to start a new cart.`,
+        );
+      }
+      assertNoFriendsDishes(current);
+      await tx.delete(schema.cartItems).where(eq(schema.cartItems.userId, user.id));
     }
-    await db.delete(schema.cartItems).where(eq(schema.cartItems.userId, user.id));
-  }
 
-  const existing = current.find((r) => r.dish.id === dish.id && !otherRestaurant)?.item.quantity ?? 0;
-  if (existing + quantity > MAX_QTY_PER_ITEM) {
-    throw new DomainError("INVALID_QUANTITY", `At most ${MAX_QTY_PER_ITEM} of one dish per order.`);
-  }
-  await db
-    .insert(schema.cartItems)
-    .values({ userId: user.id, dishId: dish.id, quantity })
-    .onConflictDoUpdate({
-      target: [schema.cartItems.userId, schema.cartItems.dishId],
-      set: { quantity: sql`${schema.cartItems.quantity} + ${quantity}` },
-    });
+    const existing = current.find((r) => r.dish.id === dish.id && !otherRestaurant)?.item.quantity ?? 0;
+    if (existing + quantity > MAX_QTY_PER_ITEM) {
+      throw new DomainError("INVALID_QUANTITY", `At most ${MAX_QTY_PER_ITEM} of one dish per order.`);
+    }
+    await tx
+      .insert(schema.cartItems)
+      .values({ userId: user.id, dishId: dish.id, quantity })
+      .onConflictDoUpdate({
+        target: [schema.cartItems.userId, schema.cartItems.dishId],
+        set: { quantity: sql`${schema.cartItems.quantity} + ${quantity}` },
+      });
+  });
   return viewCart(user);
 }
 
@@ -135,8 +159,9 @@ export async function setCartItems(user: User, items: { dishId: string; quantity
     throw new DomainError("INVALID_QUANTITY", `At most ${MAX_QTY_PER_ITEM} of one dish per order.`);
   }
   await db.transaction(async (tx) => {
-    // Lock the user's row: a second replace waits for this one instead of mixing with it.
-    await tx.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, user.id)).for("update");
+    // Lock the user's row: a second replace or a friend's add waits for this one instead of mixing with it.
+    await lockCart(tx, user.id);
+    assertNoFriendsDishes(await cartRows(user.id, tx));
     await tx.delete(schema.cartItems).where(eq(schema.cartItems.userId, user.id));
     await tx.insert(schema.cartItems).values([...wanted].map(([dishId, quantity]) => ({ userId: user.id, dishId, quantity })));
   });
