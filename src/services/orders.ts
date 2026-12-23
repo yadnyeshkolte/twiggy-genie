@@ -5,7 +5,7 @@ import type { Order, User } from "@/db/schema";
 import { DomainError, notFound } from "@/lib/errors";
 import { HIGH_VALUE_THRESHOLD, orderWarnings, unenforceableAllergens } from "@/lib/guardrails";
 import { CANCELLABLE, SIM_SPEED, orderState } from "@/lib/simulator";
-import { assertDishAllowed, cartRows, viewCart } from "./cart";
+import { assertDishAllowed, cartRows, setCartItems, viewCart } from "./cart";
 import { fullAddress } from "@/lib/geo";
 
 export const CONFIRMATION_TTL_MS = 10 * 60 * 1000;
@@ -15,7 +15,10 @@ const newId = (prefix: string) => `${prefix}_${randomBytes(12).toString("base64u
  * Step 1 of ordering. Validates the cart, freezes a snapshot (hash + total) and returns a
  * short-lived confirmation id. The caller must show this preview to the user and get a "yes".
  */
-export async function previewOrder(user: User, spendingLimit?: number) {
+export async function previewOrder(user: User, spendingLimit?: number, items?: { dishId: string; quantity: number }[]) {
+  // Optional shortcut: fill the cart and preview in one tool call. Each model call counts against the free
+  // tier's requests-per-minute, so add_to_cart followed by preview_order costs one more than needed.
+  if (items?.length) await setCartItems(user, items);
   const cart = await viewCart(user);
   if (!cart.restaurant || cart.items.length === 0) throw new DomainError("CART_EMPTY", "The cart is empty. Add dishes first.");
   if (!cart.restaurant.is_open) throw new DomainError("RESTAURANT_CLOSED", `${cart.restaurant.name} is closed and cannot take orders.`);

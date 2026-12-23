@@ -109,6 +109,19 @@ export async function addToCart(user: User, dishId: string, quantity = 1, replac
   return viewCart(user);
 }
 
+/**
+ * Make the cart hold these quantities: dishes not in it go through addToCart (so every diet, allergen and
+ * closed-restaurant rule applies), dishes already in it get their quantity set. Setting rather than adding
+ * makes a repeated call harmless: retrying a preview never doubles the order.
+ */
+export async function setCartItems(user: User, items: { dishId: string; quantity: number }[]) {
+  const inCart = new Set((await viewCart(user)).items.map((i) => i.dish_id));
+  for (const { dishId, quantity } of items) {
+    if (inCart.has(dishId.toUpperCase())) await updateCartItem(user, dishId, quantity);
+    else await addToCart(user, dishId, quantity);
+  }
+}
+
 /** Set an exact quantity ("make it two"); 0 removes the dish ("swap the paneer" = remove + add). */
 export async function updateCartItem(user: User, dishId: string, quantity: number) {
   if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_QTY_PER_ITEM) {

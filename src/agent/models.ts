@@ -84,6 +84,12 @@ export function awake<T extends { modelId: string }>(models: T[], now = Date.now
   return ready.length ? ready : models;
 }
 
+/** Milliseconds until the first resting model can be tried again (null if none is resting), for the "try again in" hint. */
+export function msUntilAnyAwake(now = Date.now()): number | null {
+  const waits = [...restingUntil.values()].map((t) => t - now).filter((ms) => ms > 0);
+  return waits.length ? Math.min(...waits) : null;
+}
+
 export const clearRests = () => restingUntil.clear(); // for tests
 
 /** Per-request record of which model actually served each LLM call, with its token usage. */

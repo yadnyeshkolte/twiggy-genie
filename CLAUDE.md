@@ -40,6 +40,7 @@ Live: https://twiggy-genie-psi-one.vercel.app (Vercel functions in `sin1`, Neon 
 - The prompt (`src/agent/genie.ts`) handles behaviour: one clarifying question when the request is vague, preview then wait for "yes", a short style.
 - **Tool inputs:** optional fields use `.nullish()`, and nulls are dropped before the services see them (gpt-oss on Groq sends `null`).
 - **Tool outputs:** keep them compact, because the free tiers have small token budgets.
+- **Model calls per turn:** each tool call costs one more model call, and the tightest free limit is 15 requests a minute. Keep an order to search, `preview_order` with `items`, reply. Don't add steps to the prompt without a reason.
 - When a rule changes, update the unit tests and `ARCHITECTURE.md` in the same commit.
 
 ## Models and quotas

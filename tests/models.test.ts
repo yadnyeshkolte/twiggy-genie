@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { awake, clearRests, rateLimitRetryMs, restAfterFailure } from "@/agent/models";
+import { awake, clearRests, msUntilAnyAwake, rateLimitRetryMs, restAfterFailure } from "@/agent/models";
 
 // Error texts as the providers actually sent them (trimmed).
 const GEMINI_DAILY =
@@ -41,6 +41,13 @@ describe("model rests", () => {
   it("does not rest a model for other errors (a bad request will fail the same way anywhere)", () => {
     restAfterFailure("a", new Error("Invalid JSON schema for tool"), T0);
     expect(awake([m("a"), m("b")], T0).map((x) => x.modelId)).toEqual(["a", "b"]);
+  });
+
+  it("reports when the first resting model can be tried again", () => {
+    expect(msUntilAnyAwake(T0)).toBeNull();
+    restAfterFailure("a", new Error(GEMINI_DAILY), T0);
+    restAfterFailure("b", new Error(OVERLOADED), T0);
+    expect(msUntilAnyAwake(T0 + 10_000)).toBe(20_000);
   });
 
   it("tries every model when all are resting, rather than failing without asking", () => {

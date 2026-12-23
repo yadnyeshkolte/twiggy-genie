@@ -62,9 +62,8 @@ sequenceDiagram
   U->>A: "something spicy under ₹300, no peanuts"
   A->>T: search_restaurants(min_spice 3, max_price 300)
   T-->>A: only open restaurants, unsafe dishes filtered out and counted
-  A->>T: add_to_cart(D2114)
-  T->>T: diet, allergen, open, delivery-area check
-  A->>T: preview_order()
+  A->>T: preview_order(items [D2114], spending_limit 300)
+  T->>T: diet, allergen, open, delivery-area check (same as add_to_cart)
   T->>D: confirmation cnf_… = (user, SHA-256 of cart, total, warnings, expires +10 min)
   T-->>A: bill, ETA, warnings, confirmation_id
   A-->>U: shows the bill and asks
@@ -180,6 +179,7 @@ ETA = the dish's prep minutes (the slowest item in the cart) + travel minutes, w
 - **Guardrails in services, not in the prompt.** The prompt explains the rules so Genie behaves well, but nothing depends on the model obeying it. A raw MCP client calling `place_order` directly gets exactly the same checks.
 - **Two-step order with a cart-bound confirmation.** Stricter than a boolean `confirm` flag: an id from an old preview stops working as soon as the cart changes, expires after 10 minutes, and works once. The cost is one extra tool call per order.
 - **`OVER_BUDGET` also needs a second confirmation.** The brief only requires this above ₹2,000. Going over the user's own budget is the "budget trap" in the dataset (`max_total`), so the same mechanism applies. `preview_order.next_step`, the error and the tool schema all say how to proceed, so any client can complete such an order once the user agrees.
+- **`preview_order` can fill the cart itself.** Its optional `items` puts dishes in the cart and previews in one call. Free tiers count requests per minute (15 for each Gemini model), and every tool call costs the agent one more model call, so an order turn went from 5 model calls to 3 (search, preview, reply; 28k to 12k input tokens in the live check). Items go through `addToCart`, so every guardrail still applies, and they set exact quantities rather than adding, so a retried preview cannot double the order. `add_to_cart` stays for clients that prefer the step-by-step flow.
 - **A price limit stated in the chat is checked in code too.** "Under ₹150" lives in the conversation, not the profile, so `preview_order` takes an optional `spending_limit`; a total above it returns `OVER_YOUR_LIMIT` and blocks `place_order` like the other warnings. The agent still has to pass the limit, but once passed, the check no longer depends on the model remembering it. The first eval run found this gap: after a "you choose", a turn served partly by the fallback model ordered a ₹272 dosa for "a dessert under 150".
 - **Unsafe dishes are filtered out of search and counted.** Genie can say "I hid 4 dishes with peanuts" without ever showing them as options. `get_menu` still shows the full menu, with `safe_for_you` and a reason per dish.
 - **Allergens the data doesn't tag** (e.g. sesame) are stored and reported as `allergens_not_checkable` rather than rejected or silently treated as safe.

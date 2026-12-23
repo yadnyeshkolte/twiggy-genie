@@ -90,6 +90,15 @@ async function main() {
   const cancelled = await veg.call("cancel_order", { order_id: placed.data.order_id });
   check("cancel_order works", cancelled.data.status === "CANCELLED", cancelled.data);
 
+  // preview_order with items fills the cart in the same call (one model step fewer) under the same rules.
+  check("preview items: diet trap still rejected", (await veg.call("preview_order", { items: [{ dish_id: unsafe.id }] })).data.error?.code === "DIET_VIOLATION");
+  check("preview items: nothing added by a rejected call", (await veg.call("view_cart")).data.items.length === 0);
+  const quick = await veg.call("preview_order", { items: [{ dish_id: safe[0].id, quantity: 1 }] });
+  check("preview items: cart filled and previewed in one call", typeof quick.data.confirmation_id === "string" && quick.data.items?.[0]?.quantity === 1, quick.data);
+  const again = await veg.call("preview_order", { items: [{ dish_id: safe[0].id, quantity: 1 }] });
+  check("preview items: repeating it does not double the order", again.data.items?.[0]?.quantity === 1, again.data);
+  await veg.call("update_cart_item", { dish_id: safe[0].id, quantity: 0 });
+
   // High-value trap: > ₹2,000 needs a second explicit acknowledgement.
   const big = await connect(await token({ diet: "nonveg", allergens: [], city: "Bengaluru", budget: 5000 }));
   const bigMenu = await big.call("get_menu", { restaurant_id: "R001" });
