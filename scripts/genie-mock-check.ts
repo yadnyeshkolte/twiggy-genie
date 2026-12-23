@@ -107,6 +107,18 @@ async function main() {
   const a4 = await turn(runGenie, user, [userMsg("hi")], withFallback([flaky], t3) as MockLanguageModelV4);
   const waited = a4.parts.some((p) => p.type === "text" && p.text === "Back.");
   console.log(waited ? "PASS a rate-limited burst is waited out, not failed" : `FAIL ${JSON.stringify(a4.parts)}`);
+  // A model out of its daily quota is skipped on the following turns instead of being asked (and failing) first every time.
+  let quotaCalls = 0;
+  const spent = new MockLanguageModelV4({
+    modelId: "daily-quota-spent",
+    doStream: async () => {
+      quotaCalls++;
+      throw new Error("Quota exceeded for metric: generate_content_free_tier_requests, limit: 500, description: Request limit per model per day. Please retry in 40s.");
+    },
+  });
+  const spare = scripted([() => say("Hello.")]);
+  for (let i = 0; i < 3; i++) await turn(runGenie, user, [userMsg("hi")], withFallback([spent, spare], newTracker()) as MockLanguageModelV4);
+  console.log(quotaCalls === 1 ? "PASS a model out of daily quota is asked once, then skipped" : `FAIL it was asked ${quotaCalls} times`);
   console.log(ok ? `PASS fallback served all ${sum.llmCalls} calls and was attributed (${sum.models[0]})` : `FAIL ${JSON.stringify(sum)}`);
   process.exit(0);
 }

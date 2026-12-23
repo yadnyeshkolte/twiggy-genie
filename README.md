@@ -112,7 +112,7 @@ BASE_URL=http://localhost:3000 npm run eval -- --only=4,5,6
 | Avg tool calls per intent | 5.8 |
 | place_order calls stopped by the confirmation gate | 0 |
 | Turn latency, avg / p95 | 8.4 s / 20.4 s |
-| Cost per intent (list price) | ₹0.358 (total ₹14.3) |
+| Cost per intent (list price) | ₹0.358 (total ₹14.3), priced too low: see below |
 | Models that served calls | gemini-3.5-flash-lite, openai/gpt-oss-120b |
 
 **What the run found, and what changed:**
@@ -121,7 +121,7 @@ BASE_URL=http://localhost:3000 npm run eval -- --only=4,5,6
 
 A re-run of the affected intents after the fixes ([`eval/recheck-after-fixes.md`](eval/recheck-after-fixes.md): #4 and all four "dessert under 150" runs) passed **5/5 with 0 violations**. Genie passed `spending_limit` in all four dessert runs. In #34 it previewed a ₹184 cart, the server returned `OVER_YOUR_LIMIT`, and nothing over ₹150 was ordered: the guardrail, not the model's memory, stopped it. A second full 40-intent run on the final code stopped at intent 12: Gemini's free tier allows **500 requests per model per day**, and the day's development and the two eval runs used them up. The 40-intent table above is therefore from the code before these two fixes.
 
-Cost is at assumed list prices (see *Models* below); on the free tier it was ₹0.
+Cost is at assumed list prices (see *Models* below); on the free tier it was ₹0. **Correction (23 Dec):** run 1 priced Flash-Lite at $0.10/$0.40 per million tokens; its list price is $0.30/$2.50. Turns are mostly input tokens, so the real list-price figure is roughly 3× higher, about ₹1.1 per intent. That is an estimate scaled from the token split of a live order (28k input, 143 output tokens), because run 1 did not save token counts. The eval now saves them, and the next run reports cost at the corrected prices.
 
 ## Local setup
 
@@ -137,25 +137,32 @@ npm run dev
 |---|---|
 | `npm test` | Unit tests: diet and allergen rules, allergen words, warnings, injection sanitiser, ETA, simulator, confirmation gate |
 | `BASE_URL=http://localhost:3000 npx tsx scripts/mcp-smoke.ts` | End-to-end over MCP with the official client: auth, every tool, diet and allergen traps, closed restaurants, single-use confirmations that break when the cart changes, ₹2,000 and budget warnings, cross-user isolation, all 6 injected restaurants |
-| `npx tsx scripts/genie-mock-check.ts` | Genie wiring with a scripted mock LLM (no key needed): `place_order` is blocked in the preview turn and succeeds after "yes"; fallback attribution; a stream-level error falls back; a rate-limited burst is waited out |
+| `npx tsx scripts/genie-mock-check.ts` | Genie wiring with a scripted mock LLM (no key needed): `place_order` is blocked in the preview turn and succeeds after "yes"; fallback attribution; a stream-level error falls back; a rate-limited burst is waited out; a model out of daily quota is skipped on later turns |
 | `npx tsx scripts/genie-live-check.ts "your request"` | One real two-turn order (request, then "yes") on the configured models: prints the tool trace, reply, time and tokens |
 | `npx tsx scripts/model-probe.ts google:<id>` | Runs the same check on one specific model (`google:` or `groq:`), to choose model ids |
 | `npm run eval` | The M6 eval above (needs an LLM key) |
 
-Environment variables (`.env.example`): `DATABASE_URL`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`, `SIM_SPEED` (default 10), and optionally `GENIE_MODEL` / `GENIE_FALLBACK_MODEL` / `GENIE_SECOND_FALLBACK_MODEL`.
+Environment variables (`.env.example`): `DATABASE_URL`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`, `SIM_SPEED` (default 10), and optionally `GENIE_GEMINI_MODELS` / `GENIE_GROQ_MODELS` / `GENIE_GATEWAY_MODELS` to change the model chain.
 
 ### Models
 
-Genie runs on **`gemini-3.5-flash-lite`** (Google AI free tier), with **Groq `openai/gpt-oss-120b`** and then **`openai/gpt-oss-20b`** as fallbacks. The ids are pinned, not `-latest`, so eval numbers can be reproduced. I chose them on 21 Dec by running a real two-turn order on each candidate (`scripts/model-probe.ts`): the full Flash models were overloaded or out of free quota that day, and Flash-Lite completed the whole flow.
+Genie tries these models in order, all on free tiers:
 
-Free tiers limit requests and tokens per minute, so the model wrapper (`src/agent/models.ts`) does three things:
+1. **`gemini-3.5-flash-lite`**, then **`gemini-3.1-flash-lite`**, then **`gemini-3.1-flash-lite-preview`** (Google AI). Google counts free requests **per model per day**, so these are separate daily allowances instead of one: AI Studio shows 500 requests a day and 15 a minute each for 3.5 and 3.1 Flash-Lite (the preview is not listed separately and may share 3.1's). A Google AI Pro subscription does not raise these: the API stays on the free tier with no credit.
+2. **Groq `openai/gpt-oss-120b`**, then **`openai/gpt-oss-20b`**. Groq's free tier is 100 requests a day and 8,000 tokens a minute per model, so it is a last resort for short turns.
+3. Optionally, Vercel AI Gateway (`GENIE_GATEWAY_MODELS`). It includes $5 of free credit a month, but Vercel asks for a card on the account before releasing it, so it is off by default.
+
+The ids are pinned, not `-latest`, so eval numbers can be reproduced. I chose them by running a real two-turn order on each candidate (21 Dec, and again on 23 Dec for the extra Gemini models). `gemini-2.5-flash-lite` is closed to new users, and the full Flash and Gemma 4 models were overloaded when probed. Groq's `qwen/qwen3.8-27b` hit its 7,000-tokens-a-minute cap after two calls, and it added a dish to the cart without asking which one, so it is not in the chain.
+
+Free tiers limit requests and tokens per minute, so the model wrapper (`src/agent/models.ts`) does four things:
 - A call that fails before streaming starts goes to the next model. That includes Groq, which reports some failures as the first stream event rather than an HTTP error.
 - If every model is rate-limited, it waits out the provider's advertised delay (at most 8 s) once and tries again.
+- A model that runs out of its daily quota rests for 15 minutes, and one that is overloaded rests for 30 seconds, so later calls go straight to a model that can answer instead of failing on the same one first at every step.
 - Each call is recorded with the model that actually served it, so the cost figures are attributed correctly.
 
 Groq's free tier also refuses any single request above 8,000 tokens, so long turns (several searches plus a menu) can only be served by Gemini.
 
-**Cost figures are estimates.** The free tiers cost ₹0. The eval prices tokens at assumed list prices (USD per 1M input/output tokens: Flash-Lite 0.10/0.40, gpt-oss-120b 0.15/0.60, gpt-oss-20b 0.075/0.30, at ₹85 per USD). They are in `PRICING_USD_PER_M` and should be checked against the providers' current pages.
+**Cost figures are estimates.** The free tiers cost ₹0. The eval prices tokens at list prices (USD per 1M input/output tokens: `gemini-3.5-flash-lite` 0.30/2.50, `gemini-3.1-flash-lite` 0.25/1.50, gpt-oss-120b 0.15/0.60, gpt-oss-20b 0.075/0.30, at ₹85 per USD), taken from the Vercel AI Gateway model list on 23 Dec, which passes provider list prices through. They are in `PRICING_USD_PER_M` and should be checked against the providers' current pages.
 
 ### Deployment
 
@@ -171,3 +178,4 @@ Vercel (functions pinned to `sin1`) plus Neon Postgres in Singapore, the nearest
 | 21 Dec | Claude Code | Choosing working models, fallback hardening, deploy | Genie returned empty replies. I traced it to Gemini reporting high demand and Groq reporting errors inside the stream, so the fallback never ran. I fixed the fallback to look at the first stream event, and pinned models after probing each one with a real order. On the live site, replies failed under load: Groq's free tier caps a request at 8,000 tokens and gpt-oss sends `null` for optional tool fields, which Groq rejected. I made optional fields accept null, cut search results to 5 restaurants and 3 dishes, and added a short wait on rate limits. The eval now prints the real error, and clears the cart before retrying a turn so a retry can't double the bill. |
 | 21 Dec | Claude Code (frontend-design) | Visual redesign: bill and "Checked for you" stamp, receipt typography, landing replay, branded login, 404 and error pages, icon, link preview, phone bill sheet | I looked at every screen on desktop and a 390 px phone with real orders. I fixed a ghost copy of the bill caused by `drop-shadow`, a double focus ring because global CSS beat Tailwind's layers, and a stamp rotation that fought the animation. Chat replies now render markdown, and the preview is no longer repeated as text. I also fixed the address repeating the city. |
 | 22 Dec | Claude Code (Playwright) | Responsive pass at 375, 768 and 1440 px | Measured sideways overflow on every page and read the screenshots. The landing MCP section and profile grew to 537 and 465 px on a phone, because a grid with no column template sized itself to the code blocks; I made `grid-cols-1` the mobile default. Also stopped the header links and the stamp from wrapping, shortened the profile chip on tablets, capped the landing demo width on tablets, and made the chat box clear the iPhone home bar. |
+| 23 Dec | Claude Code | Fewer "models are busy" errors on free tiers | Probed every model the keys can reach with a real tool call, then a full two-turn order. Added two more Gemini Flash-Lite models (separate daily quotas) and rejected Groq's qwen after it hit its token cap and filled the cart unasked. Tested both AI gateways: Vercel's free credit needs a card, and Neon's needs a paid plan, so the Vercel one is wired in but off. Added "resting" for models out of quota, with unit tests built on the providers' real error texts. Found that I had priced Flash-Lite at a third of its list price, corrected it, and noted the effect on run 1's cost figure. |

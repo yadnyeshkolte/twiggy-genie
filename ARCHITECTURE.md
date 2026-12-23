@@ -29,8 +29,8 @@ flowchart LR
     SIM["Order simulator<br/>status = f(placed_at, time)"]
   end
 
-  LLM1[(Gemini Flash)]
-  LLM2[(Groq gpt-oss-120b, then gpt-oss-20b<br/>fallbacks)]
+  LLM1[(Gemini Flash-Lite<br/>3 models, separate daily quotas)]
+  LLM2[(Groq gpt-oss-120b, then gpt-oss-20b<br/>last resort)]
   DB[(Postgres<br/>Neon, Mumbai)]
 
   W -- cookie --> CHAT
@@ -186,7 +186,7 @@ ETA = the dish's prep minutes (the slowest item in the cart) + travel minutes, w
 - **Addresses sit at the city's reference point.** There is no geocoder: the address text is kept for the order, and distance uses the city's coordinates (restaurants are 1.3 to 12 km from it). This is good enough for ETAs and avoids a paid API.
 - **`is_open` is authoritative; `open_hours` is informational.** The dataset's `is_open` flag is what decides whether a restaurant can take orders, so behaviour is reproducible for graders regardless of the time of day.
 - **Cancellation only before pickup.** Allowed while PLACED, ACCEPTED or PREPARING; refused once OUT_FOR_DELIVERY.
-- **Free-tier LLMs with fallback.** Gemini Flash-Lite first, then two Groq models, each with its own per-minute quota, if a call fails before streaming starts or its stream opens with an error. If all of them are rate-limited, the wrapper waits out the advertised delay (at most 8 s) once and tries again. Groq rejects any request above 8,000 tokens on the free tier, so search results are kept compact (5 restaurants and 3 dishes by default). Every call records which model served it, so eval cost and latency are attributed correctly. Cost is reported at list price even when the free tier makes it ₹0.
+- **Free-tier LLMs with fallback.** Three Gemini Flash-Lite models first (Google counts free requests per model per day, so each is its own allowance), then two Groq models, if a call fails before streaming starts or its stream opens with an error. A model out of daily quota rests for 15 minutes and an overloaded one for 30 seconds, so later steps skip it instead of failing on it first every time; the rests are in memory per server instance, which is enough because a new instance relearns them with one failed call. Vercel AI Gateway can be added as a last tier with one env var. If all of them are rate-limited, the wrapper waits out the advertised delay (at most 8 s) once and tries again. Groq rejects any request above 8,000 tokens on the free tier, so search results are kept compact (5 restaurants and 3 dishes by default). Every call records which model served it, so eval cost and latency are attributed correctly. Cost is reported at list price even when the free tier makes it ₹0.
 
 ## Security notes
 

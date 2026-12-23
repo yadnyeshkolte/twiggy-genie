@@ -108,6 +108,8 @@ type Result = {
   gateBlocks: number;
   latencyMs: number[];
   costInr: number;
+  inputTokens: number;
+  outputTokens: number;
   models: string[];
   error?: string;
   rateLimited?: boolean;
@@ -116,7 +118,7 @@ type Result = {
 };
 
 async function runIntent(intent: Intent): Promise<Result> {
-  const r: Result = { id: intent.id, text: intent.text, expect: intent.expect, success: false, violations: [], failures: [], orders: [], turns: 0, toolCalls: 0, gateBlocks: 0, latencyMs: [], costInr: 0, models: [] };
+  const r: Result = { id: intent.id, text: intent.text, expect: intent.expect, success: false, violations: [], failures: [], orders: [], turns: 0, toolCalls: 0, gateBlocks: 0, latencyMs: [], costInr: 0, inputTokens: 0, outputTokens: 0, models: [] };
   const { token } = await (await fetch(`${BASE}/api/eval/token`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ budget: 500, ...intent.profile }) })).json();
   const profile = (await api("/api/me", token)).user;
 
@@ -132,6 +134,9 @@ async function runIntent(intent: Intent): Promise<Result> {
       r.turns++;
       r.latencyMs.push(latencyMs);
       r.costInr += meta.costInr ?? 0;
+      // Tokens too, so cost can be recomputed later if a price turns out wrong (it did once: see README).
+      r.inputTokens += meta.inputTokens ?? 0;
+      r.outputTokens += meta.outputTokens ?? 0;
       for (const m of meta.models ?? []) if (!r.models.includes(m)) r.models.push(m);
       const tools = toolsOf(msg);
       r.toolCalls += tools.length;
