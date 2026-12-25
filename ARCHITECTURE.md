@@ -185,6 +185,7 @@ ETA = the dish's prep minutes (the slowest item in the cart) + travel minutes, w
 
 ## Trade-offs
 
+- **Ask or act is decided in the prompt, not in code.** Genie asks one question, ending in "?", only when the message names no dish, ingredient, cuisine, craving, meal, occasion or diet need, or refers to a cart that is empty. Otherwise it searches and previews the best match. It is a judgement about wording, so code can't make it well. And nothing unsafe can follow a wrong call either way, because ordering still needs a preview and a "yes". Weaker models still sometimes offer two or three dishes first (`eval/recheck-run3-ask-or-act.md`), which costs a turn but never an unchecked order.
 - **One Vercel deploy instead of Workers + Pages.** The MCP SDK, Postgres driver and agent loop need Node APIs and more than the 10 ms CPU limit on Cloudflare's free tier. A single deploy also means one URL to keep alive until 31 Jan.
 - **Stateless MCP (no sessions).** A fresh `McpServer` per request with the authenticated user in its closure. It scales on serverless and needs no sticky sessions, at the cost of no server-initiated notifications. Live tracking uses SSE in the web app and `track_order` over MCP instead.
 - **Guardrails in services, not in the prompt.** The prompt explains the rules so Genie behaves well, but nothing depends on the model obeying it. A raw MCP client calling `place_order` directly gets exactly the same checks.
