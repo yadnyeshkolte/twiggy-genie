@@ -64,11 +64,7 @@ async function main() {
   // Public demo logins (documented in the README so anyone can try the web app).
   const { hashPassword } = await import("../src/lib/auth");
   const { CITIES } = await import("../src/lib/geo");
-  const DEMO_PASSWORD = "twiggy-demo-2026";
-  const demos = [
-    { email: "demo@twiggy.app", name: "Asha (demo)", city: "Bengaluru" as const, addressLine: "12 Brigade Road, Ashok Nagar", diet: "veg" as const, allergens: ["peanut"], defaultBudget: 500 },
-    { email: "demo-nonveg@twiggy.app", name: "Kabir (demo)", city: "Mumbai" as const, addressLine: "4 Hill Road, Bandra West", diet: "nonveg" as const, allergens: ["shellfish"], defaultBudget: 1500 },
-  ];
+  const { DEMO_ACCOUNTS: demos, DEMO_PASSWORD } = await import("../src/lib/demo");
   for (const d of demos) {
     const values = { ...d, passwordHash: await hashPassword(DEMO_PASSWORD), lat: CITIES[d.city].lat, lng: CITIES[d.city].lng };
     await db.insert(schema.users).values(values).onConflictDoUpdate({ target: schema.users.email, set: values });

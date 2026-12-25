@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import type { User } from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/lib/auth";
+import { demoProfile } from "@/lib/demo";
 import { DomainError } from "@/lib/errors";
 import { CITIES, CITY_NAMES, normalizeCity } from "@/lib/geo";
 import { DIETS, normalizeAllergens } from "@/lib/guardrails";
@@ -103,7 +104,15 @@ export async function login(email: string, password: string): Promise<User> {
   if (!user?.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
     throw new DomainError("INVALID_CREDENTIALS", "Email or password is incorrect.");
   }
-  return user;
+  const demo = demoProfile(user.email);
+  if (!demo) return user;
+  // A shared demo account starts every login with the documented profile (see src/lib/demo.ts).
+  const [reset] = await db
+    .update(schema.users)
+    .set({ ...demo, lat: CITIES[demo.city].lat, lng: CITIES[demo.city].lng })
+    .where(eq(schema.users.id, user.id))
+    .returning();
+  return reset;
 }
 
 export async function updateProfile(user: User, input: z.infer<typeof profileSchema>): Promise<User> {
