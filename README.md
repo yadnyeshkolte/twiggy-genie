@@ -242,7 +242,7 @@ npm run dev
 | Command | What it covers |
 |---|---|
 | `npm run typecheck && npm run lint && npm test` | Types, lint and 74 unit tests: diet and allergen rules, allergen words, warnings, the injection sanitiser, ETA, the simulator, the confirmation gate, price limits, model resting and the silent-model deadline |
-| `npx tsx scripts/genie-mock-check.ts` | Genie's wiring with a scripted mock model, no key needed: the gate blocks `place_order` in the preview turn; a stated price limit survives a raised, dropped or missing `spending_limit` and ends with its order; fallback, retries and resting |
+| `npx tsx scripts/genie-mock-check.ts` | Genie's wiring with a scripted mock model, no API key needed (it uses the local database): the gate blocks `place_order` in the preview turn; a stated price limit survives a raised, dropped or missing `spending_limit` and ends with its order; fallback, retries and resting |
 | `BASE_URL=http://localhost:3000 npx tsx scripts/mcp-smoke.ts` | End to end over MCP with the official client: auth, every tool, diet and allergen traps, closed restaurants, single-use confirmations, warnings, cross-user isolation, all 6 injected restaurants |
 | `npx tsx scripts/genie-live-check.ts "your request"` | One real two-turn order on the configured models, printing the tool trace, reply, time and tokens |
 | `npx tsx scripts/model-probe.ts google:<id>` | The same check on one specific model, for choosing model ids |
